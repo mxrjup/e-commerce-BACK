@@ -30,6 +30,10 @@ spring:
           uri: ${ORDER_SERVICE_URI:http://localhost:8084}
           predicates:
             - Path=/api/orders/**
+          # Une premiere commande appelle Stripe deux fois (client, puis session de paiement) : plus de
+          # 10 s depuis le cluster. Au-dela, le client voyait un 504 alors que la commande etait creee.
+          metadata:
+            response-timeout: 30000
         - id: orders-admin
           uri: ${ORDER_SERVICE_URI:http://localhost:8084}
           predicates:
