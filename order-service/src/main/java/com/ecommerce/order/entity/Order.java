@@ -1,5 +1,6 @@
 package com.ecommerce.order.entity;
 
+import org.hibernate.annotations.BatchSize;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -62,6 +63,8 @@ public class Order {
     @Column(name = "date_creation", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    // Une liste de commandes lit leurs lignes par paquets de 100, pas une requete par commande.
+    @BatchSize(size = 100)
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 

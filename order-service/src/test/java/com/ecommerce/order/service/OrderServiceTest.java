@@ -327,6 +327,8 @@ class OrderServiceTest {
         SessionCreateParams params = paramsCaptor.getValue();
         assertTrue(params.getPaymentMethodTypes().contains(SessionCreateParams.PaymentMethodType.CARD));
         assertEquals(List.of(SessionCreateParams.PaymentMethodType.CARD), params.getPaymentMethodTypes());
+        // Une facture Stripe pour chaque commande payee (lien enregistre par le webhook).
+        assertTrue(params.getInvoiceCreation().getEnabled());
     }
 
     @Test

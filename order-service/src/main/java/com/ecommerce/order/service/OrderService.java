@@ -42,7 +42,7 @@ import com.stripe.model.PaymentIntent;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import com.stripe.param.checkout.SessionCreateParams;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -86,6 +86,9 @@ public class OrderService {
         return prefix + String.format("%06d", nextNumber);
     }
 
+    // Lecture en transaction : les lignes (Order.items, chargees a la demande) se lisent avant la fermeture
+    // de la session. Sans elle, toute commande ayant des lignes donnait une LazyInitializationException (500).
+    @Transactional(readOnly = true)
     public List<OrderResponse> getOrdersForAdmin(Long userId, OrderStatus status, Instant from, Instant to) {
         List<Order> orders;
 
@@ -113,18 +116,21 @@ public class OrderService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
     public OrderResponse getOrderForAdmin(Long orderId) {
         Order order = orderRepository.findById(orderId)
             .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable : " + orderId));
         return OrderResponse.fromEntity(order);
     }
 
+    @Transactional(readOnly = true)
     public List<OrderHistoryResponse> getOrderHistory(Long userId) {
         return orderRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
             .map(OrderHistoryResponse::fromEntity)
             .toList();
     }
 
+    @Transactional(readOnly = true)
     public OrderDetailResponse getOrderDetail(Long userId, Long orderId) {
         Order order = orderRepository.findById(orderId)
             .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable : " + orderId));
@@ -210,6 +216,9 @@ public class OrderService {
                 .setCancelUrl(stripeProperties.getCancelUrl())
                 .setCustomer(stripeCustomerId)
                 .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
+                // Stripe ne cree une facture pour un paiement Checkout que si on la demande : sans elle,
+                // aucune commande n'avait de facture (invoice_url vide, rien a ouvrir dans l'appli).
+                .setInvoiceCreation(SessionCreateParams.InvoiceCreation.builder().setEnabled(true).build())
                 .setPaymentIntentData(
                     SessionCreateParams.PaymentIntentData.builder()
                         .setSetupFutureUsage(SessionCreateParams.PaymentIntentData.SetupFutureUsage.ON_SESSION)
@@ -500,6 +509,7 @@ public class OrderService {
         kafkaTemplate.send(KafkaTopics.ORDER_STATUS_CHANGED, event);
     }
 
+    @Transactional(readOnly = true)
     public OrderResponse getOrderForInternal(Long orderId, Long userId) {
         Order order = orderRepository.findById(orderId)
             .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable : " + orderId));
@@ -509,6 +519,7 @@ public class OrderService {
         return OrderResponse.fromEntity(order);
     }
 
+    @Transactional(readOnly = true)
     public OrderResponse getOrderByNumberForInternal(String orderNumber, Long userId) {
         String normalizedOrderNumber = orderNumber == null ? null : orderNumber.trim().toUpperCase(java.util.Locale.ROOT);
         Order order = orderRepository.findByOrderNumber(normalizedOrderNumber)
