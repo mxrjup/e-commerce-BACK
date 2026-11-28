@@ -216,6 +216,9 @@ public class OrderService {
                 .setCancelUrl(stripeProperties.getCancelUrl())
                 .setCustomer(stripeCustomerId)
                 .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
+                // Stripe ne cree une facture pour un paiement Checkout que si on la demande : sans elle,
+                // aucune commande n'avait de facture (invoice_url vide, rien a ouvrir dans l'appli).
+                .setInvoiceCreation(SessionCreateParams.InvoiceCreation.builder().setEnabled(true).build())
                 .setPaymentIntentData(
                     SessionCreateParams.PaymentIntentData.builder()
                         .setSetupFutureUsage(SessionCreateParams.PaymentIntentData.SetupFutureUsage.ON_SESSION)
