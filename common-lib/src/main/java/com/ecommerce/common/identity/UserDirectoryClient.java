@@ -24,7 +24,8 @@ import org.springframework.web.client.RestClientException;
  */
 public class UserDirectoryClient {
 
-    static final String KEY_HEADER = "X-MCP-Service-Key";
+    /** The header user-service reads the service key from (InternalReadSecurityConfig). */
+    public static final String KEY_HEADER = "X-MCP-Service-Key";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserDirectoryClient.class);
 
