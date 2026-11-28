@@ -247,6 +247,35 @@ class CartServiceTest {
     }
 
     @Test
+    @DisplayName("A logged-in customer keeps the guest cart filled before logging in, merged once")
+    void testGetCart_MergesTheGuestCartOnceTheUserIsKnown() {
+        cartService.addItem(7L, null, new AddCartItemRequest(100L, 1));
+        cartService.addItem(null, "guest-token-2", new AddCartItemRequest(100L, 2));
+        cartService.addItem(null, "guest-token-2", new AddCartItemRequest(300L, 1));
+
+        // Apres connexion, l'appli envoie encore son jeton d'invite avec chaque requete.
+        CartResponse first = cartService.getCart(7L, "guest-token-2");
+        CartResponse second = cartService.getCart(7L, "guest-token-2");
+
+        assertEquals(2, first.getItems().size());
+        assertEquals(4, first.getTotalItems());
+        assertEquals(4, second.getTotalItems());
+        assertTrue(cartRepository.findBySessionTokenWithItems("guest-token-2").isEmpty());
+    }
+
+    @Test
+    @DisplayName("Adding an item once logged in lands in the account's cart, with the guest lines")
+    void testAddItem_LoggedInWithGuestToken_UsesTheAccountCart() {
+        cartService.addItem(null, "guest-token-3", new AddCartItemRequest(100L, 1));
+
+        CartResponse cart = cartService.addItem(8L, "guest-token-3", new AddCartItemRequest(200L, 1));
+
+        assertEquals(2, cart.getTotalItems());
+        assertTrue(cartRepository.findByUserIdWithItems(8L).isPresent());
+        assertTrue(cartRepository.findBySessionTokenWithItems("guest-token-3").isEmpty());
+    }
+
+    @Test
     @DisplayName("Merge cart with null userId throws IllegalArgumentException")
     void testMergeCart_NullUserIdThrows() {
             assertThrows(IllegalArgumentException.class, () ->

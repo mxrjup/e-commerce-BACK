@@ -42,6 +42,19 @@ stripe:
   success-url: ${STRIPE_SUCCESS_URL:http://localhost:3000/checkout/success?session_id={CHECKOUT_SESSION_ID}}
   cancel-url: ${STRIPE_CANCEL_URL:http://localhost:3000/checkout/cancel}
 
+# L'identifiant interne du client connecte (X-User-Id), retrouve a partir du sujet de son jeton
+# (X-Auth-Subject, seul en-tete d'identite que la gateway transmet) : voir UserIdFromSubjectFilter.
+ecommerce:
+  identity:
+    user-id-from-subject: true
+
+services:
+  user-service:
+    uri: ${USER_SERVICE_URI:http://localhost:8082}
+
+mcp:
+  internal-read-key: ${MCP_USERS_READ_KEY:}
+
 ---
 spring:
   config:

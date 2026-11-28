@@ -1,5 +1,7 @@
 package com.ecommerce.support.client;
 
+import com.ecommerce.common.identity.UserDirectoryClient;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -14,7 +16,9 @@ import java.util.Optional;
 @Component
 public class UserIdentityClient {
 
-    private static final String HEADER_INTERNAL_KEY = "X-Internal-Key";
+    // Le nom que user-service lit (X-MCP-Service-Key). « X-Internal-Key » etait refuse a chaque
+    // appel : les tickets restaient sans user_id, et un ticket ne pouvait pas viser une commande.
+    private static final String HEADER_INTERNAL_KEY = UserDirectoryClient.KEY_HEADER;
 
     private final RestClient restClient;
     private final String internalReadKey;
