@@ -1,2 +1,3 @@
 com.ecommerce.common.web.ErrorHandlingAutoConfiguration
 com.ecommerce.common.kafka.KafkaErrorHandlingAutoConfiguration
+com.ecommerce.common.identity.UserIdFromSubjectAutoConfiguration
