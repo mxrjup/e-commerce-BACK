@@ -24,6 +24,19 @@ spring:
     show-sql: false
     open-in-view: false
 
+# L'identifiant interne du client connecte (X-User-Id), retrouve a partir du sujet de son jeton
+# (X-Auth-Subject, seul en-tete d'identite que la gateway transmet) : voir UserIdFromSubjectFilter.
+ecommerce:
+  identity:
+    user-id-from-subject: true
+
+services:
+  user-service:
+    uri: ${USER_SERVICE_URI:http://localhost:8082}
+
+mcp:
+  internal-read-key: ${MCP_USERS_READ_KEY:}
+
 ---
 spring:
   config:
