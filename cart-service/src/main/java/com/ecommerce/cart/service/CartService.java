@@ -33,11 +33,27 @@ public class CartService {
     private final ProcessedOrderEventRepository processedOrderEventRepository;
     private final CatalogClient catalogClient;
 
+    /**
+     * The cart of the request: the account's when the user is known, the guest
+     * one of the session token otherwise.
+     *
+     * <p>A customer who fills a cart before logging in keeps it: the first
+     * request where the account is known and the guest token still points to
+     * a guest cart moves its lines into the account's cart, then deletes it.
+     * Nothing to call from the app, and nothing lost or counted twice: the
+     * guest cart no longer exists afterwards.
+     */
     public Cart getOrCreateCart(Long userId, String sessionToken) {
 
         if (userId != null) {
-            return cartRepository.findByUserIdWithItems(userId)
+            Cart userCart = cartRepository.findByUserIdWithItems(userId)
                     .orElseGet(() -> cartRepository.save(new Cart(userId, null)));
+            if (sessionToken != null && !sessionToken.trim().isEmpty()) {
+                cartRepository.findBySessionTokenWithItems(sessionToken.trim())
+                        .filter(guestCart -> guestCart.getUserId() == null)
+                        .ifPresent(guestCart -> mergeInto(userCart, guestCart));
+            }
+            return userCart;
         }
 
         if (sessionToken != null && !sessionToken.trim().isEmpty()) {
@@ -204,10 +220,13 @@ public class CartService {
             return getCart(userId, null);
         }
 
-        Cart guestCart = guestCartOpt.get();
         Cart userCart = getOrCreateCart(userId, null);
+        mergeInto(userCart, guestCartOpt.get());
+        return buildEnrichedCartResponse(userCart);
+    }
 
-
+    /** Adds the lines of the guest cart to the user's (summing a variant present in both), then deletes the guest cart. */
+    private void mergeInto(Cart userCart, Cart guestCart) {
         for(CartItem guestItem : guestCart.getItems()){
 
             Optional<CartItem> existingUserItem = userCart.getItems().stream().filter(
@@ -224,9 +243,7 @@ public class CartService {
         }
 
         cartRepository.delete(guestCart);
-        Cart savedCart = cartRepository.save(userCart);
-
-        return buildEnrichedCartResponse(savedCart);
+        cartRepository.save(userCart);
     }
 
 }
