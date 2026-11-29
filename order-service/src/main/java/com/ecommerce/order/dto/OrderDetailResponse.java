@@ -1,5 +1,6 @@
 package com.ecommerce.order.dto;
 
+import com.ecommerce.order.client.ShippingAddress;
 import com.ecommerce.order.entity.Order;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -14,7 +15,14 @@ public record OrderDetailResponse(
     BigDecimal totalInclTax,
     Instant createdAt,
     String invoiceUrl,
-    List<OrderItemResponse> items
+    List<OrderItemResponse> items,
+    /** The address chosen at checkout, in the customer's address book (user-service); null if none. */
+    Long shippingAddressId,
+    /** Set when the back-office ships the order; null before. */
+    String carrier,
+    String trackingNumber,
+    /** The address as it was when the order was placed; null for orders placed before it was kept. */
+    ShippingAddress shippingAddress
 ) {
     public static OrderDetailResponse fromEntity(Order order) {
         return new OrderDetailResponse(
@@ -28,7 +36,11 @@ public record OrderDetailResponse(
             order.getInvoiceUrl(),
             order.getItems() == null ? List.of() : order.getItems().stream()
                 .map(OrderItemResponse::fromEntity)
-                .toList()
+                .toList(),
+            order.getShippingAddressId(),
+            order.getCarrier(),
+            order.getTrackingNumber(),
+            ShippingAddress.frozenIn(order)
         );
     }
 

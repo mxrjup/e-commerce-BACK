@@ -276,6 +276,49 @@ class CartServiceTest {
     }
 
     @Test
+    @DisplayName("Reading, emptying or changing a cart that does not exist stores nothing")
+    void testReadsWithoutCart_StoreNothing() {
+        long before = cartRepository.count();
+
+        CartResponse anonymous = cartService.getCart(null, null);
+        CartResponse staleToken = cartService.getCart(null, "token-of-a-deleted-cart");
+        CartResponse newCustomer = cartService.getCart(9L, null);
+        cartService.clearCart(null, "token-of-a-deleted-cart");
+        assertThrows(ResourceNotFoundException.class,
+                () -> cartService.removeItem(null, "token-of-a-deleted-cart", 1L));
+
+        assertEquals(before, cartRepository.count());
+        assertEquals(0, anonymous.getTotalItems());
+        assertNull(anonymous.getSessionToken());
+        assertEquals(0, staleToken.getTotalItems());
+        assertEquals(0, newCustomer.getTotalItems());
+    }
+
+    @Test
+    @DisplayName("The first item added creates the cart and its session token")
+    void testAddItem_CreatesTheCartOnlyNow() {
+        long before = cartRepository.count();
+
+        CartResponse cart = cartService.addItem(null, null, new AddCartItemRequest(100L, 1));
+
+        assertEquals(before + 1, cartRepository.count());
+        assertNotNull(cart.getSessionToken());
+        assertEquals(1, cartService.getCart(null, cart.getSessionToken()).getTotalItems());
+    }
+
+    @Test
+    @DisplayName("A guest cart is still merged when the customer had no cart yet")
+    void testGetCart_MergesIntoANewAccountCart() {
+        cartService.addItem(null, "guest-token-4", new AddCartItemRequest(100L, 2));
+
+        CartResponse cart = cartService.getCart(11L, "guest-token-4");
+
+        assertEquals(2, cart.getTotalItems());
+        assertTrue(cartRepository.findByUserIdWithItems(11L).isPresent());
+        assertTrue(cartRepository.findBySessionTokenWithItems("guest-token-4").isEmpty());
+    }
+
+    @Test
     @DisplayName("Merge cart with null userId throws IllegalArgumentException")
     void testMergeCart_NullUserIdThrows() {
             assertThrows(IllegalArgumentException.class, () ->

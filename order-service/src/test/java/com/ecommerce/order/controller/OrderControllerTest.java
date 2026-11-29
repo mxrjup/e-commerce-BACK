@@ -1,5 +1,6 @@
 package com.ecommerce.order.controller;
 
+import com.ecommerce.order.client.ShippingAddress;
 import com.ecommerce.order.dto.OrderDetailResponse;
 import com.ecommerce.order.dto.OrderHistoryResponse;
 import com.ecommerce.order.dto.SavePaymentMethodRequest;
@@ -120,7 +121,8 @@ class OrderControllerTest {
             "STANDARD",
             BigDecimal.valueOf(149.90),
             3,
-            Instant.parse("2026-11-11T10:30:00Z")
+            Instant.parse("2026-11-11T10:30:00Z"),
+            "https://invoice.stripe.com/i/acct_test/inv_123"
         );
 
         when(orderService.getOrderHistory(42L)).thenReturn(List.of(history));
@@ -133,7 +135,8 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$[0].orderNumber").value("CMD-2026-000123"))
                 .andExpect(jsonPath("$[0].status").value("PAID"))
                 .andExpect(jsonPath("$[0].deliveryMode").value("STANDARD"))
-                .andExpect(jsonPath("$[0].itemCount").value(3));
+                .andExpect(jsonPath("$[0].itemCount").value(3))
+                .andExpect(jsonPath("$[0].invoiceUrl").value("https://invoice.stripe.com/i/acct_test/inv_123"));
 
         verify(orderService).getOrderHistory(42L);
     }
@@ -150,7 +153,11 @@ class OrderControllerTest {
             BigDecimal.valueOf(149.90),
             Instant.parse("2026-11-11T10:30:00Z"),
             "https://invoice.stripe.com/invoice/test_123",
-            List.of()
+            List.of(),
+            5L,
+            "Colissimo",
+            "6A12345678901",
+            new ShippingAddress("Wassim Ben Nacef", "4 place albert 1er", null, "34090", "Montpellier", "France")
         );
 
         when(orderService.getOrderDetail(42L, 42L)).thenReturn(detail);
@@ -163,7 +170,12 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.orderNumber").value("CMD-2026-000123"))
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.deliveryMode").value("STANDARD"))
-                .andExpect(jsonPath("$.invoiceUrl").value("https://invoice.stripe.com/invoice/test_123"));
+                .andExpect(jsonPath("$.invoiceUrl").value("https://invoice.stripe.com/invoice/test_123"))
+                .andExpect(jsonPath("$.shippingAddressId").value(5))
+                .andExpect(jsonPath("$.carrier").value("Colissimo"))
+                .andExpect(jsonPath("$.trackingNumber").value("6A12345678901"))
+                .andExpect(jsonPath("$.shippingAddress.street").value("4 place albert 1er"))
+                .andExpect(jsonPath("$.shippingAddress.city").value("Montpellier"));
 
         verify(orderService).getOrderDetail(42L, 42L);
     }
