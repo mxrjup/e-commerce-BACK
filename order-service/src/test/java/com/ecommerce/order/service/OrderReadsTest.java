@@ -56,6 +56,11 @@ class OrderReadsTest {
         fresh.setShippingAddressId(5L);
         fresh.setCarrier("Colissimo");
         fresh.setTrackingNumber("6A12345678901");
+        fresh.setShippingRecipient("Wassim Ben Nacef");
+        fresh.setShippingStreet("4 place albert 1er");
+        fresh.setShippingZipCode("34090");
+        fresh.setShippingCity("Montpellier");
+        fresh.setShippingCountry("France");
         fresh.addItem(new OrderItem(fresh, 4L, "Logitech G915 TKL - Noir, AZERTY",
                 new BigDecimal("166.76"), new BigDecimal("20.00"), 2));
         order = orderRepository.save(fresh);
@@ -81,6 +86,16 @@ class OrderReadsTest {
         assertThat(detail.shippingAddressId()).isEqualTo(5L);
         assertThat(detail.carrier()).isEqualTo("Colissimo");
         assertThat(detail.trackingNumber()).isEqualTo("6A12345678901");
+        // L'adresse copiee a l'achat, qui ne bouge plus si le client change son carnet.
+        assertThat(detail.shippingAddress().city()).isEqualTo("Montpellier");
+        assertThat(detail.shippingAddress().complement()).isNull();
+    }
+
+    @Test
+    void shouldShowNoAddressForAnOlderOrder() {
+        order.setShippingCity(null);
+        orderRepository.save(order);
+        assertThat(orderService.getOrderDetail(7L, order.getId()).shippingAddress()).isNull();
     }
 
     @Test

@@ -8,10 +8,13 @@ import static org.mockito.Mockito.*;
 
 import com.ecommerce.common.event.OrderPaidEvent;
 import com.ecommerce.common.event.OrderStatusChangedEvent;
+import com.ecommerce.common.exception.BadRequestException;
 import com.ecommerce.common.exception.ConflictException;
 import com.ecommerce.common.kafka.KafkaTopics;
 import com.ecommerce.order.client.CatalogClient;
 import com.ecommerce.order.client.CatalogVariantResponse;
+import com.ecommerce.order.client.ShippingAddress;
+import com.ecommerce.order.client.UserAddressClient;
 import com.ecommerce.order.config.StripeProperties;
 import com.ecommerce.order.dto.CheckoutItemRequest;
 import com.ecommerce.order.dto.CheckoutRequest;
@@ -36,6 +39,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
@@ -65,6 +69,17 @@ class OrderServiceTest {
 
     @MockBean
     private CatalogClient catalogClient;
+
+    @MockBean
+    private UserAddressClient userAddressClient;
+
+    private static final ShippingAddress HOME =
+        new ShippingAddress("Wassim Ben Nacef", "4 place albert 1er", "Bat. B", "34090", "Montpellier", "France");
+
+    @BeforeEach
+    void customerOwnsAddress100() {
+        when(userAddressClient.findAddress(1L, 100L)).thenReturn(Optional.of(HOME));
+    }
 
     @MockBean
     private StripeCustomerService stripeCustomerService;
@@ -169,6 +184,55 @@ class OrderServiceTest {
         assertEquals(new BigDecimal("84.00"), response.getTotalInclTax());
         assertEquals("cs_test_123456", response.getStripeSessionId());
         assertEquals("https://checkout.stripe.com/pay/cs_test_123456", response.getStripeCheckoutUrl());
+    }
+
+    @Test
+    @DisplayName("Checkout copies the delivery address into the order")
+    void testCheckout_FreezesTheShippingAddress() throws Exception {
+        when(catalogClient.getVariant(10L)).thenReturn(
+            new CatalogVariantResponse(10L, "Souris gamer", new BigDecimal("50.00"), new BigDecimal("20.00"))
+        );
+        Session mockSession = mock(Session.class);
+        when(mockSession.getId()).thenReturn("cs_test_address");
+        when(stripeClient.checkout().sessions().create(any(SessionCreateParams.class))).thenReturn(mockSession);
+
+        CheckoutResponse response = orderService.checkout(1L, null,
+            new CheckoutRequest(100L, DeliveryMode.STANDARD, List.of(new CheckoutItemRequest(10L, 1))));
+
+        Order order = orderRepository.findById(response.getOrderId()).orElseThrow();
+        assertEquals(100L, order.getShippingAddressId());
+        assertEquals("Wassim Ben Nacef", order.getShippingRecipient());
+        assertEquals("4 place albert 1er", order.getShippingStreet());
+        assertEquals("Bat. B", order.getShippingComplement());
+        assertEquals("34090", order.getShippingZipCode());
+        assertEquals("Montpellier", order.getShippingCity());
+        assertEquals("France", order.getShippingCountry());
+        assertEquals(HOME, orderService.getOrderDetail(1L, order.getId()).shippingAddress());
+    }
+
+    @Test
+    @DisplayName("Checkout refuses an address that is not in the customer's address book")
+    void testCheckout_RefusesAnotherCustomersAddress() {
+        when(userAddressClient.findAddress(1L, 999L)).thenReturn(Optional.empty());
+        long ordersBefore = orderRepository.count();
+
+        CheckoutRequest request = new CheckoutRequest(999L, DeliveryMode.STANDARD, List.of(new CheckoutItemRequest(10L, 1)));
+
+        assertThrows(BadRequestException.class, () -> orderService.checkout(1L, null, request));
+        assertEquals(ordersBefore, orderRepository.count());
+        verifyNoInteractions(catalogClient);
+    }
+
+    @Test
+    @DisplayName("Checkout places no order when user-service cannot answer")
+    void testCheckout_FailsWhenUserServiceIsDown() {
+        when(userAddressClient.findAddress(1L, 100L)).thenThrow(new IllegalStateException("user-service unreachable"));
+        long ordersBefore = orderRepository.count();
+
+        CheckoutRequest request = new CheckoutRequest(100L, DeliveryMode.STANDARD, List.of(new CheckoutItemRequest(10L, 1)));
+
+        assertThrows(IllegalStateException.class, () -> orderService.checkout(1L, null, request));
+        assertEquals(ordersBefore, orderRepository.count());
     }
 
     @Test

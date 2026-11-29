@@ -1,5 +1,6 @@
 package com.ecommerce.order.controller;
 
+import com.ecommerce.order.client.ShippingAddress;
 import com.ecommerce.order.dto.OrderDetailResponse;
 import com.ecommerce.order.dto.OrderHistoryResponse;
 import com.ecommerce.order.dto.SavePaymentMethodRequest;
@@ -155,7 +156,8 @@ class OrderControllerTest {
             List.of(),
             5L,
             "Colissimo",
-            "6A12345678901"
+            "6A12345678901",
+            new ShippingAddress("Wassim Ben Nacef", "4 place albert 1er", null, "34090", "Montpellier", "France")
         );
 
         when(orderService.getOrderDetail(42L, 42L)).thenReturn(detail);
@@ -171,7 +173,9 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.invoiceUrl").value("https://invoice.stripe.com/invoice/test_123"))
                 .andExpect(jsonPath("$.shippingAddressId").value(5))
                 .andExpect(jsonPath("$.carrier").value("Colissimo"))
-                .andExpect(jsonPath("$.trackingNumber").value("6A12345678901"));
+                .andExpect(jsonPath("$.trackingNumber").value("6A12345678901"))
+                .andExpect(jsonPath("$.shippingAddress.street").value("4 place albert 1er"))
+                .andExpect(jsonPath("$.shippingAddress.city").value("Montpellier"));
 
         verify(orderService).getOrderDetail(42L, 42L);
     }
