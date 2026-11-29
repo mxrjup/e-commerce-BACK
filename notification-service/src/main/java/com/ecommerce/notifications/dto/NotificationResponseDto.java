@@ -14,6 +14,7 @@ public class NotificationResponseDto {
     private String title;
     private String message;
     private String productSlug;
+    private Long variantId;
     private boolean read;
     private Instant readAt;
     private Instant createdAt;

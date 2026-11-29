@@ -41,6 +41,10 @@ public class Notification {
     @Column(name = "product_slug", length = 255)
     private String productSlug;
 
+    // La variante suivie, pour ouvrir la fiche sur elle (la couleur choisie, pas celle par defaut).
+    @Column(name = "variant_id")
+    private Long variantId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "alerte_variante_id")
     private VariantAlert variantAlert;
