@@ -1,5 +1,6 @@
 package com.ecommerce.order.dto;
 
+import com.ecommerce.order.client.ShippingAddress;
 import com.ecommerce.order.entity.Order;
 import com.ecommerce.order.entity.OrderItem;
 import lombok.Builder;
@@ -19,6 +20,8 @@ public class OrderResponse {
     private String status;
     private String deliveryMode;
     private Long shippingAddressId;
+    /** The address as it was when the order was placed; null for orders placed before it was kept. */
+    private ShippingAddress shippingAddress;
     private BigDecimal totalExclTax;
     private BigDecimal totalInclTax;
     private Instant createdAt;
@@ -32,6 +35,7 @@ public class OrderResponse {
             .status(order.getStatus() != null ? order.getStatus().name() : null)
             .deliveryMode(order.getDeliveryMode() != null ? order.getDeliveryMode().name() : null)
             .shippingAddressId(order.getShippingAddressId())
+            .shippingAddress(ShippingAddress.frozenIn(order))
             .totalExclTax(order.getTotalExclTax())
             .totalInclTax(order.getTotalInclTax())
             .createdAt(order.getCreatedAt())

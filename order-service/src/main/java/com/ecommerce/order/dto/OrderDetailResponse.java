@@ -40,16 +40,8 @@ public record OrderDetailResponse(
             order.getShippingAddressId(),
             order.getCarrier(),
             order.getTrackingNumber(),
-            shippingAddressOf(order)
+            ShippingAddress.frozenIn(order)
         );
-    }
-
-    private static ShippingAddress shippingAddressOf(Order order) {
-        if (order.getShippingCity() == null) {
-            return null;
-        }
-        return new ShippingAddress(order.getShippingRecipient(), order.getShippingStreet(), order.getShippingComplement(),
-            order.getShippingZipCode(), order.getShippingCity(), order.getShippingCountry());
     }
 
     public record OrderItemResponse(

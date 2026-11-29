@@ -102,6 +102,8 @@ class OrderReadsTest {
     void shouldListAndShowTheOrdersInTheBackOffice() {
         assertThat(orderService.getOrdersForAdmin(null, null, null, null)).hasSize(1);
         assertThat(orderService.getOrderForAdmin(order.getId()).getItems()).hasSize(1);
+        // Le back-office voit la meme adresse figee que le client.
+        assertThat(orderService.getOrderForAdmin(order.getId()).getShippingAddress().street()).isEqualTo("4 place albert 1er");
     }
 
     @Test
