@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.ApplicationEventPublisher;
 import com.ecommerce.notifications.event.PushNotificationRequestedEvent;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.Instant;
 import java.util.HashMap;
@@ -55,6 +57,9 @@ public class CatalogAlertService {
             }
             existing.setProductId(request.getProductId() != null ? request.getProductId() : existing.getProductId());
             existing.setTargetPriceExclTax(request.getTargetPriceExclTax());
+            if (request.getProductName() != null) existing.setProductName(request.getProductName());
+            if (request.getProductSlug() != null) existing.setProductSlug(request.getProductSlug());
+            if (request.getVatRate() != null) existing.setVatRate(request.getVatRate());
             existing.setActive(true);
             existing.setTriggeredAt(null);
             return mapToDto(alertRepository.save(existing));
@@ -66,6 +71,9 @@ public class CatalogAlertService {
                 .variantId(request.getVariantId())
                 .alertType(request.getAlertType())
                 .targetPriceExclTax(request.getTargetPriceExclTax())
+                .productName(request.getProductName())
+                .productSlug(request.getProductSlug())
+                .vatRate(request.getVatRate())
                 .active(true)
                 .build();
 
@@ -130,10 +138,11 @@ public class CatalogAlertService {
                 continue;
             }
 
-            String title = "Baisse de prix sur un produit suivi";
-            String message = "Le prix d'un produit que vous suivez est passé de "
-                    + currencyFormat.format(event.previousUnitPriceExclTax()) + " HT à "
-                    + currencyFormat.format(event.newUnitPriceExclTax()) + " HT.";
+            String name = firstNonNull(event.productName(), subscription.getProductName());
+            BigDecimal vatRate = firstNonNull(event.vatRate(), subscription.getVatRate());
+            String title = name != null ? "Baisse de prix : " + name : "Baisse de prix sur un produit suivi";
+            String message = priceDropMessage(name, event.previousUnitPriceExclTax(),
+                    event.newUnitPriceExclTax(), vatRate, currencyFormat);
 
             Notification saved = notificationRepository.save(
                     Notification.builder()
@@ -141,6 +150,7 @@ public class CatalogAlertService {
                             .type(NotificationType.VARIANT_ALERT)
                             .title(title)
                             .message(message)
+                            .productSlug(firstNonNull(event.productSlug(), subscription.getProductSlug()))
                             .read(false)
                             .build()
             );
@@ -184,8 +194,11 @@ public class CatalogAlertService {
         Instant now = Instant.now();
 
         for (CatalogAlertSubscription subscription : subscriptions) {
-            String title = "Produit de nouveau en stock";
-            String message = "Un produit que vous suivez est de nouveau disponible en stock.";
+            String name = firstNonNull(event.productName(), subscription.getProductName());
+            String title = name != null ? "De nouveau en stock : " + name : "Produit de nouveau en stock";
+            String message = name != null
+                    ? name + " est de nouveau disponible. Commandez-le avant qu'il ne reparte."
+                    : "Un produit que vous suivez est de nouveau disponible en stock.";
 
             Notification saved = notificationRepository.save(
                     Notification.builder()
@@ -193,6 +206,7 @@ public class CatalogAlertService {
                             .type(NotificationType.VARIANT_ALERT)
                             .title(title)
                             .message(message)
+                            .productSlug(firstNonNull(event.productSlug(), subscription.getProductSlug()))
                             .read(false)
                             .build()
             );
@@ -220,6 +234,30 @@ public class CatalogAlertService {
         );
 
         return notifiedCount;
+    }
+
+    /**
+     * With the VAT rate, the prices the customer sees everywhere: taxes included.
+     * Without it (an alert or an event from before v1.2.0), excluding taxes as before.
+     */
+    static String priceDropMessage(String name, BigDecimal previousExclTax, BigDecimal nowExclTax,
+                                   BigDecimal vatRate, NumberFormat currencyFormat) {
+        String subject = name != null ? name : "Le prix d'un produit que vous suivez";
+        String verb = " est passé de ";
+        if (vatRate == null) {
+            return subject + verb + currencyFormat.format(previousExclTax) + " HT à "
+                    + currencyFormat.format(nowExclTax) + " HT.";
+        }
+        return subject + verb + currencyFormat.format(inclTax(previousExclTax, vatRate)) + " à "
+                + currencyFormat.format(inclTax(nowExclTax, vatRate)) + " TTC.";
+    }
+
+    private static BigDecimal inclTax(BigDecimal exclTax, BigDecimal vatRate) {
+        return exclTax.multiply(BigDecimal.ONE.add(vatRate.movePointLeft(2))).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static <T> T firstNonNull(T first, T second) {
+        return first != null ? first : second;
     }
 
     private Map<String, Object> buildAlertPushData(Long notificationId, Long productId, Long variantId) {
@@ -255,6 +293,9 @@ public class CatalogAlertService {
                 .variantId(alert.getVariantId())
                 .alertType(alert.getAlertType())
                 .targetPriceExclTax(alert.getTargetPriceExclTax())
+                .productName(alert.getProductName())
+                .productSlug(alert.getProductSlug())
+                .vatRate(alert.getVatRate())
                 .active(alert.isActive())
                 .triggeredAt(alert.getTriggeredAt())
                 .createdAt(alert.getCreatedAt())

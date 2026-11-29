@@ -65,6 +65,17 @@ public class CatalogAlertSubscription {
     @Column(name = "target_price_excl_tax", precision = 12, scale = 2)
     private BigDecimal targetPriceExclTax;
 
+    // Ce que la fiche produit affichait a la creation de l'alerte, pour la presenter au client
+    // (« Sony WH-1000XM5 - Argent », sa page, ses prix TTC). Vide pour les alertes d'avant la v1.2.0.
+    @Column(name = "product_name", length = 255)
+    private String productName;
+
+    @Column(name = "product_slug", length = 255)
+    private String productSlug;
+
+    @Column(name = "vat_rate", precision = 5, scale = 2)
+    private BigDecimal vatRate;
+
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;

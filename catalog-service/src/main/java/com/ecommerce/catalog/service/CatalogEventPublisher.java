@@ -3,6 +3,7 @@ package com.ecommerce.catalog.service;
 import com.ecommerce.catalog.entity.Product;
 import com.ecommerce.catalog.entity.ProductStatus;
 import com.ecommerce.catalog.entity.Variant;
+import com.ecommerce.catalog.support.Designations;
 import com.ecommerce.common.event.BackInStockEvent;
 import com.ecommerce.common.event.CatalogEvent;
 import com.ecommerce.common.event.PriceDroppedEvent;
@@ -59,6 +60,9 @@ public class CatalogEventPublisher {
                     .variantId(variant.getId())
                     .previousUnitPriceExclTax(previousUnitPriceExclTax)
                     .newUnitPriceExclTax(now)
+                    .productName(Designations.of(variant))
+                    .productSlug(variant.getProduct().getSlug())
+                    .vatRate(variant.getProduct().getVatRate().getRate())
                     .build());
         }
     }
@@ -66,14 +70,19 @@ public class CatalogEventPublisher {
     /**
      * When units were added to a variant that had none.
      *
-     * @param stock the stock after the addition
+     * @param variant the variant, its stock already increased
      */
-    public void stockAdded(Long productId, ProductStatus productStatus, Long variantId, int added, int stock) {
-        if (productStatus == ProductStatus.PUBLIE && added > 0 && stock == added) {
+    public void stockAdded(Variant variant, int added) {
+        Product product = variant.getProduct();
+        int stock = variant.getStock();
+        if (product.getStatus() == ProductStatus.PUBLIE && added > 0 && stock == added) {
             publishAfterCommit(BackInStockEvent.builder()
-                    .productId(productId)
-                    .variantId(variantId)
+                    .productId(product.getId())
+                    .variantId(variant.getId())
                     .availableQuantity(stock)
+                    .productName(Designations.of(variant))
+                    .productSlug(product.getSlug())
+                    .vatRate(product.getVatRate().getRate())
                     .build());
         }
     }
