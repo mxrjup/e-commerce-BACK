@@ -8,6 +8,7 @@ import com.ecommerce.common.exception.BadRequestException;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +31,18 @@ public class ProductReviewController {
                            @RequestParam(defaultValue = "0") int page,
                            @RequestParam(defaultValue = "" + ProductCatalogService.DEFAULT_SIZE) int size) {
         return reviews.list(slug, page, size);
+    }
+
+    /** L'avis du client connecte sur ce produit, pour preremplir le formulaire ; 204 s'il n'en a pas. */
+    @GetMapping("/mine")
+    public ResponseEntity<ProductReviewResponse> mine(@PathVariable String slug,
+                                                      @RequestHeader(name = "X-Auth-Subject", required = false) String subject) {
+        if (subject == null || subject.isBlank() || subject.length() > 255) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return reviews.mine(slug, subject)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping
