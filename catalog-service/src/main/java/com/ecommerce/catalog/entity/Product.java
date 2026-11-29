@@ -19,6 +19,7 @@ import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -36,6 +37,11 @@ import java.util.Set;
 @DynamicUpdate
 @Table(name = "produit")
 public class Product extends AuditedEntity {
+
+    /** The order of the accessories: by title, then by id for two equal titles. */
+    public static final Comparator<Product> BY_TITLE = Comparator
+            .comparing(Product::getTitle, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(Product::getId);
 
     @Column(name = "titre", nullable = false, length = 150)
     private String title;

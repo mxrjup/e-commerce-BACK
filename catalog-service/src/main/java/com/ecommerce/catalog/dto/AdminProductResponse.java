@@ -25,6 +25,7 @@ public record AdminProductResponse(
         List<Reference> universes,
         List<AdminProductRequest.Specification> specifications,
         List<AdminVariantResponse> variants,
+        List<Reference> accessories,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -53,6 +54,11 @@ public record AdminProductResponse(
                         .map(spec -> new AdminProductRequest.Specification(spec.getKey(), spec.getValue()))
                         .toList(),
                 product.getVariants().stream().map(AdminVariantResponse::from).toList(),
+                // Tous statuts confondus : le back-office voit aussi un accessoire en brouillon ou archive.
+                product.getAccessories().stream()
+                        .sorted(Product.BY_TITLE)
+                        .map(accessory -> new Reference(accessory.getId(), accessory.getTitle()))
+                        .toList(),
                 product.getCreatedAt(),
                 product.getUpdatedAt());
     }

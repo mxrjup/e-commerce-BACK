@@ -1,5 +1,6 @@
 package com.ecommerce.catalog.controller;
 
+import com.ecommerce.catalog.dto.AccessoriesRequest;
 import com.ecommerce.catalog.dto.AdminProductRequest;
 import com.ecommerce.catalog.dto.AdminProductResponse;
 import com.ecommerce.catalog.dto.AdminProductSummary;
@@ -67,6 +68,12 @@ public class AdminProductController {
     @PutMapping("/products/{id}/status")
     public AdminProductResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ProductStatusRequest request) {
         return productService.changeStatus(id, request.status());
+    }
+
+    /** The products suggested with this one, on its page and in the cart: the whole list, at most 8. */
+    @PutMapping("/products/{id}/accessories")
+    public AdminProductResponse setAccessories(@PathVariable Long id, @Valid @RequestBody AccessoriesRequest request) {
+        return productService.setAccessories(id, request.productIds());
     }
 
     @DeleteMapping("/products/{id}")
