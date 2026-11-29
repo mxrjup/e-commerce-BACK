@@ -66,13 +66,33 @@ public class CartService {
     }
 
     /**
-     * Reads the cart, creating it when the visitor does not have one yet. The
-     * transaction has to stay writable for that: PostgreSQL rejects an INSERT
-     * in a read-only transaction, while H2 lets it through.
+     * The existing cart of the request, without creating one. A guest cart
+     * filled before logging in is still merged into the account's (which is
+     * then created if needed: the lines must not be lost).
+     */
+    private Optional<Cart> findCart(Long userId, String sessionToken) {
+        String token = sessionToken == null || sessionToken.trim().isEmpty() ? null : sessionToken.trim();
+        if (userId != null) {
+            Optional<Cart> guestCart = token == null ? Optional.empty()
+                    : cartRepository.findBySessionTokenWithItems(token).filter(cart -> cart.getUserId() == null);
+            if (guestCart.isPresent()) {
+                return Optional.of(getOrCreateCart(userId, token));
+            }
+            return cartRepository.findByUserIdWithItems(userId);
+        }
+        return token == null ? Optional.empty() : cartRepository.findBySessionTokenWithItems(token);
+    }
+
+    /**
+     * Reads the cart. A visitor without cart gets an empty one that is not
+     * saved, and no session token: only adding an item creates a cart. Before,
+     * every read without token stored an empty cart, and the table grew with
+     * each visit.
      */
     public CartResponse getCart(Long userId, String sessionToken) {
-        Cart cart = getOrCreateCart(userId, sessionToken);
-        return buildEnrichedCartResponse(cart);
+        return findCart(userId, sessionToken)
+                .map(this::buildEnrichedCartResponse)
+                .orElseGet(() -> buildEnrichedCartResponse(new Cart(userId, null)));
     }
 
     private CartResponse buildEnrichedCartResponse(Cart cart) {
@@ -162,7 +182,9 @@ public class CartService {
 
 
     public CartResponse updateItemQuantity(Long userId, String sessionToken, Long itemId, int newQuantity) {
-        Cart cart = getOrCreateCart(userId, sessionToken);
+        // Pas de panier : la ligne n'existe pas non plus, et on n'en cree pas un vide pour le dire.
+        Cart cart = findCart(userId, sessionToken)
+                .orElseThrow(() -> new ResourceNotFoundException("Cart item not found, id: " + itemId));
 
         CartItem item = cart.getItems().stream()
                 .filter(i -> i.getId().equals(itemId))
@@ -181,7 +203,9 @@ public class CartService {
 
 
     public CartResponse removeItem(Long userId, String sessionToken, Long itemId) {
-        Cart cart = getOrCreateCart(userId, sessionToken);
+        // Pas de panier : la ligne n'existe pas non plus, et on n'en cree pas un vide pour le dire.
+        Cart cart = findCart(userId, sessionToken)
+                .orElseThrow(() -> new ResourceNotFoundException("Cart item not found, id: " + itemId));
 
         CartItem item = cart.getItems().stream()
                 .filter(i -> i.getId().equals(itemId))
@@ -196,7 +220,11 @@ public class CartService {
 
 
     public CartResponse clearCart(Long userId, String sessionToken) {
-        Cart cart = getOrCreateCart(userId, sessionToken);
+        Optional<Cart> existing = findCart(userId, sessionToken);
+        if (existing.isEmpty()) {
+            return buildEnrichedCartResponse(new Cart(userId, null));
+        }
+        Cart cart = existing.get();
 
         cart.clearItems();
 
