@@ -31,6 +31,26 @@ public class Order {
     @Column(name = "adresse_livraison_id")
     private Long shippingAddressId;
 
+    // Copie de l'adresse au moment de l'achat (V6) : la commande ne change pas si le client
+    // modifie ou supprime ensuite l'adresse de son carnet. Vide pour les commandes plus anciennes.
+    @Column(name = "livraison_destinataire")
+    private String shippingRecipient;
+
+    @Column(name = "livraison_rue")
+    private String shippingStreet;
+
+    @Column(name = "livraison_complement")
+    private String shippingComplement;
+
+    @Column(name = "livraison_code_postal")
+    private String shippingZipCode;
+
+    @Column(name = "livraison_ville")
+    private String shippingCity;
+
+    @Column(name = "livraison_pays")
+    private String shippingCountry;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "statut", nullable = false)
     private OrderStatus status = OrderStatus.NEW;

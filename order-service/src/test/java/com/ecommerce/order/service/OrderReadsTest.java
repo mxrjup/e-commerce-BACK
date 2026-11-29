@@ -53,6 +53,14 @@ class OrderReadsTest {
         fresh.setOrderNumber(orderService.generateOrderNumber());
         fresh.setStatus(OrderStatus.IN_PREPARATION);
         fresh.setDeliveryMode(DeliveryMode.STANDARD);
+        fresh.setShippingAddressId(5L);
+        fresh.setCarrier("Colissimo");
+        fresh.setTrackingNumber("6A12345678901");
+        fresh.setShippingRecipient("Wassim Ben Nacef");
+        fresh.setShippingStreet("4 place albert 1er");
+        fresh.setShippingZipCode("34090");
+        fresh.setShippingCity("Montpellier");
+        fresh.setShippingCountry("France");
         fresh.addItem(new OrderItem(fresh, 4L, "Logitech G915 TKL - Noir, AZERTY",
                 new BigDecimal("166.76"), new BigDecimal("20.00"), 2));
         order = orderRepository.save(fresh);
@@ -72,13 +80,30 @@ class OrderReadsTest {
 
     @Test
     void shouldShowTheDetailOfAnOrderToItsCustomer() {
-        assertThat(orderService.getOrderDetail(7L, order.getId()).items()).hasSize(1);
+        var detail = orderService.getOrderDetail(7L, order.getId());
+        assertThat(detail.items()).hasSize(1);
+        // Les vraies donnees de livraison, que l'appli affichait inventees (n°17).
+        assertThat(detail.shippingAddressId()).isEqualTo(5L);
+        assertThat(detail.carrier()).isEqualTo("Colissimo");
+        assertThat(detail.trackingNumber()).isEqualTo("6A12345678901");
+        // L'adresse copiee a l'achat, qui ne bouge plus si le client change son carnet.
+        assertThat(detail.shippingAddress().city()).isEqualTo("Montpellier");
+        assertThat(detail.shippingAddress().complement()).isNull();
+    }
+
+    @Test
+    void shouldShowNoAddressForAnOlderOrder() {
+        order.setShippingCity(null);
+        orderRepository.save(order);
+        assertThat(orderService.getOrderDetail(7L, order.getId()).shippingAddress()).isNull();
     }
 
     @Test
     void shouldListAndShowTheOrdersInTheBackOffice() {
         assertThat(orderService.getOrdersForAdmin(null, null, null, null)).hasSize(1);
         assertThat(orderService.getOrderForAdmin(order.getId()).getItems()).hasSize(1);
+        // Le back-office voit la meme adresse figee que le client.
+        assertThat(orderService.getOrderForAdmin(order.getId()).getShippingAddress().street()).isEqualTo("4 place albert 1er");
     }
 
     @Test

@@ -15,10 +15,13 @@ import java.util.concurrent.TimeUnit;
 import com.ecommerce.common.event.OrderPaidEvent;
 import com.ecommerce.common.event.OrderStatusChangedEvent;
 import com.ecommerce.common.kafka.KafkaTopics;
+import com.ecommerce.common.exception.BadRequestException;
 import com.ecommerce.common.exception.ConflictException;
 import com.ecommerce.common.exception.ResourceNotFoundException;
 import com.ecommerce.order.client.CatalogClient;
 import com.ecommerce.order.client.CatalogVariantResponse;
+import com.ecommerce.order.client.ShippingAddress;
+import com.ecommerce.order.client.UserAddressClient;
 import com.ecommerce.order.config.StripeProperties;
 import com.ecommerce.order.dto.CheckoutItemRequest;
 import com.ecommerce.order.dto.CheckoutRequest;
@@ -60,6 +63,7 @@ public class OrderService {
     private final StripeProperties stripeProperties;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final CatalogClient catalogClient;
+    private final UserAddressClient userAddressClient;
     private final StripeCustomerService stripeCustomerService;
     private final StripePaymentMethodService stripePaymentMethodService;
     private final SavedPaymentMethodRepository savedPaymentMethodRepository;
@@ -144,11 +148,22 @@ public class OrderService {
 
     @Transactional
     public CheckoutResponse checkout(Long userId, String sessionToken, CheckoutRequest request) {
+        // Seulement une adresse du carnet de ce client, recopiee telle quelle dans la commande.
+        ShippingAddress address = userAddressClient.findAddress(userId, request.getShippingAddressId())
+            .orElseThrow(() -> new BadRequestException(
+                "Adresse de livraison inconnue pour ce client : " + request.getShippingAddressId()));
+
         Order order = new Order();
         order.setOrderNumber(generateOrderNumber());
         order.setUserId(userId);
         order.setSessionToken(sessionToken);
         order.setShippingAddressId(request.getShippingAddressId());
+        order.setShippingRecipient(address.recipient());
+        order.setShippingStreet(address.street());
+        order.setShippingComplement(address.complement());
+        order.setShippingZipCode(address.zipCode());
+        order.setShippingCity(address.city());
+        order.setShippingCountry(address.country());
         order.setDeliveryMode(request.getDeliveryMode());
         order.setStatus(order.getStatus());
 
@@ -427,7 +442,9 @@ public class OrderService {
         }
 
         try {
-            Invoice invoice = Invoice.retrieve(invoiceId);
+            // Par le client configure du service : l'appel statique Invoice.retrieve cherchait une cle
+            // globale (Stripe.apiKey) jamais posee, et echouait avec « No API key provided ».
+            Invoice invoice = stripeClient.invoices().retrieve(invoiceId);
             return invoice != null ? invoice.getHostedInvoiceUrl() : null;
         } catch (Exception e) {
             log.warn("Impossible de récupérer la facture Stripe {} pour la commande : {}", invoiceId, e.getMessage());
