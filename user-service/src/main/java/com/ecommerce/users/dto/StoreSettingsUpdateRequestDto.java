@@ -1,5 +1,11 @@
 package com.ecommerce.users.dto;
 
+import jakarta.validation.constraints.AssertTrue;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import com.ecommerce.users.validation.ContactRules;
+
 import jakarta.validation.constraints.*;
 import lombok.Builder;
 import lombok.Data;
@@ -51,4 +57,10 @@ public class StoreSettingsUpdateRequestDto {
     @NotBlank(message = "Currency is required")
     @Size(min = 3, max = 3, message = "Currency must be a 3-letter ISO code")
     private String currency;
+
+    @JsonIgnore
+    @AssertTrue(message = "Le téléphone n'est pas valide : 8 à 15 chiffres, avec espaces, points ou tirets.")
+    public boolean isContactPhoneValid() {
+        return ContactRules.isValidPhone(contactPhone);
+    }
 }
