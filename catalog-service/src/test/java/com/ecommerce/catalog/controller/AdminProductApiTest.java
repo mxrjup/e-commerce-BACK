@@ -267,6 +267,88 @@ class AdminProductApiTest {
                 "SELECT count(*) FROM variante WHERE sku = 'CORS-VENG-DDR5-32'", Integer.class)).isZero();
     }
 
+    // ----- Les accessoires associes -----
+
+    @Test
+    void shouldChooseTheAccessoriesAndShowTheOnesOnSale() throws Exception {
+        Long macbook = productId("apple-macbook-air-13-m3");
+        Long draft = id("SELECT id FROM produit WHERE statut = 'BROUILLON'");
+        Long archived = id("SELECT id FROM produit WHERE statut = 'ARCHIVE'");
+
+        setAccessories(macbook, productId("sony-wh-1000xm5"), productId("logitech-mx-master-3s"),
+                productId("logitech-mx-keys-s"), draft, archived, productId("sony-wh-1000xm5"))
+                .andExpect(status().isOk())
+                // Le back-office voit tout, trie par titre, sans doublon.
+                .andExpect(jsonPath("$.accessories", hasSize(5)))
+                .andExpect(jsonPath("$.accessories[0].name").value("Corsair Vengeance RGB DDR5"))
+                .andExpect(jsonPath("$.accessories[1].name").value("Logitech MX Keys (ancienne génération)"))
+                .andExpect(jsonPath("$.accessories[2].name").value("Logitech MX Keys S"))
+                .andExpect(jsonPath("$.accessories[4].name").value("Sony WH-1000XM5"));
+
+        mockMvc.perform(get(ADMIN + "/products/" + macbook))
+                .andExpect(jsonPath("$.accessories", hasSize(5)));
+
+        // La vitrine ne montre que les produits en vente, en cartes de catalogue.
+        mockMvc.perform(get("/api/catalog/products/apple-macbook-air-13-m3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessories[*].slug",
+                        contains("logitech-mx-keys-s", "logitech-mx-master-3s", "sony-wh-1000xm5")))
+                .andExpect(jsonPath("$.accessories[0].title").value("Logitech MX Keys S"))
+                .andExpect(jsonPath("$.accessories[0].brand.name").value("Logitech"))
+                .andExpect(jsonPath("$.accessories[0].priceInclTax").isNumber())
+                .andExpect(jsonPath("$.accessories[0].available").isBoolean());
+
+        // Le lien est a sens unique : la souris ne propose pas le MacBook.
+        mockMvc.perform(get("/api/catalog/products/logitech-mx-master-3s"))
+                .andExpect(jsonPath("$.accessories", hasSize(0)));
+
+        // Une liste vide les retire tous.
+        setAccessories(macbook).andExpect(status().isOk()).andExpect(jsonPath("$.accessories", hasSize(0)));
+        mockMvc.perform(get("/api/catalog/products/apple-macbook-air-13-m3"))
+                .andExpect(jsonPath("$.accessories", hasSize(0)));
+    }
+
+    @Test
+    void shouldRefuseAWrongListOfAccessories() throws Exception {
+        Long macbook = productId("apple-macbook-air-13-m3");
+
+        setAccessories(macbook, macbook)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A product cannot be its own accessory"));
+        setAccessories(macbook, productId("sony-wh-1000xm5"), 999999L)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Unknown products: [999999]"));
+        Long[] nine = jdbcTemplate.queryForList("SELECT id FROM produit WHERE id <> " + macbook
+                + " ORDER BY id LIMIT 9", Long.class).toArray(Long[]::new);
+        setAccessories(macbook, nine)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("at most 8")));
+        mockMvc.perform(put(ADMIN + "/products/" + macbook + "/accessories").contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+        setAccessories(999999L, productId("sony-wh-1000xm5")).andExpect(status().isNotFound());
+
+        // Rien n'a change apres les refus.
+        mockMvc.perform(get(ADMIN + "/products/" + macbook)).andExpect(jsonPath("$.accessories", hasSize(0)));
+    }
+
+    @Test
+    void shouldDeleteADraftThatIsAnAccessory() throws Exception {
+        Long macbook = productId("apple-macbook-air-13-m3");
+        Long draft = createDraft();
+        setAccessories(macbook, draft).andExpect(status().isOk());
+
+        mockMvc.perform(delete(ADMIN + "/products/" + draft)).andExpect(status().isNoContent());
+
+        mockMvc.perform(get(ADMIN + "/products/" + macbook)).andExpect(jsonPath("$.accessories", hasSize(0)));
+    }
+
+    private ResultActions setAccessories(Long productId, Long... accessoryIds) throws Exception {
+        return mockMvc.perform(put(ADMIN + "/products/" + productId + "/accessories")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("productIds", List.of(accessoryIds)))));
+    }
+
     private ResultActions changeStatus(Long id, String status) throws Exception {
         return mockMvc.perform(put(ADMIN + "/products/" + id + "/status").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\": \"" + status + "\"}"));

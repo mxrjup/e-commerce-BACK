@@ -55,10 +55,6 @@ services:
       KEYCLOAK_FRONTEND_URL: ${KEYCLOAK_FRONTEND_URL:-http://localhost:8180}
       # Une variable transmise vide l'emporterait sur le defaut du realm :
       # Â« set-me Â» est repris ici, comme sur le cluster ou elles sont absentes.
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-set-me}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-set-me}
-      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-set-me}
-      APPLE_CLIENT_SECRET: ${APPLE_CLIENT_SECRET:-set-me}
       # Secret du client Â« user-service Â» (U04). Meme valeur cote service,
       # plus bas : les deux lisent la meme variable.
       USER_SERVICE_CLIENT_SECRET: ${USER_SERVICE_CLIENT_SECRET:-set-me}

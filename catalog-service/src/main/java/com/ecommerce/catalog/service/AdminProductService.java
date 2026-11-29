@@ -4,6 +4,7 @@ import com.ecommerce.catalog.dto.AdminProductRequest;
 import com.ecommerce.catalog.dto.AdminProductResponse;
 import com.ecommerce.catalog.dto.AdminProductSummary;
 import com.ecommerce.catalog.dto.PageResponse;
+import com.ecommerce.catalog.dto.ProductDetailResponse;
 import com.ecommerce.catalog.entity.Brand;
 import com.ecommerce.catalog.entity.Category;
 import com.ecommerce.catalog.entity.Product;
@@ -142,6 +143,32 @@ public class AdminProductService {
                     + "' has no variant: add one before publishing it");
         }
         product.setStatus(status);
+        return AdminProductResponse.from(productRepository.saveAndFlush(product));
+    }
+
+    /**
+     * Replaces the accessories of a product (the whole list). Any product but
+     * itself, whatever its status: the storefront only shows the ones on sale.
+     */
+    @Transactional
+    public AdminProductResponse setAccessories(Long id, List<Long> productIds) {
+        Product product = findForUpdate(id);
+        Set<Long> wanted = new LinkedHashSet<>(productIds);
+        if (wanted.contains(id)) {
+            throw new BadRequestException("A product cannot be its own accessory");
+        }
+        if (wanted.size() > ProductDetailResponse.MAX_ACCESSORIES) {
+            throw new BadRequestException("A product has at most " + ProductDetailResponse.MAX_ACCESSORIES
+                    + " accessories, " + wanted.size() + " were sent");
+        }
+        List<Product> accessories = productRepository.findAllById(wanted);
+        if (accessories.size() != wanted.size()) {
+            Set<Long> unknown = new LinkedHashSet<>(wanted);
+            accessories.forEach(accessory -> unknown.remove(accessory.getId()));
+            throw new BadRequestException("Unknown products: " + unknown);
+        }
+        product.getAccessories().clear();
+        product.getAccessories().addAll(accessories);
         return AdminProductResponse.from(productRepository.saveAndFlush(product));
     }
 
