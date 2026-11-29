@@ -40,7 +40,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -498,12 +497,11 @@ class OrderServiceTest {
 
         Invoice invoice = mock(Invoice.class);
         when(invoice.getHostedInvoiceUrl()).thenReturn("https://invoice.stripe.com/invoice/test_123");
+        // Par le StripeClient du service, comme en production : un mock de l'appel statique
+        // Invoice.retrieve faisait passer ce test alors que la vraie cle n'etait jamais trouvee.
+        when(stripeClient.invoices().retrieve("in_test_123")).thenReturn(invoice);
 
-        try (MockedStatic<Invoice> mockedInvoice = mockStatic(Invoice.class)) {
-            mockedInvoice.when(() -> Invoice.retrieve("in_test_123")).thenReturn(invoice);
-
-            orderService.handleStripeWebhook(payload, sigHeader);
-        }
+        orderService.handleStripeWebhook(payload, sigHeader);
 
         Order updated = orderRepository.findByStripeSessionId("cs_test_success_123").orElseThrow();
         assertEquals(OrderStatus.IN_PREPARATION, updated.getStatus());

@@ -427,7 +427,9 @@ public class OrderService {
         }
 
         try {
-            Invoice invoice = Invoice.retrieve(invoiceId);
+            // Par le client configure du service : l'appel statique Invoice.retrieve cherchait une cle
+            // globale (Stripe.apiKey) jamais posee, et echouait avec « No API key provided ».
+            Invoice invoice = stripeClient.invoices().retrieve(invoiceId);
             return invoice != null ? invoice.getHostedInvoiceUrl() : null;
         } catch (Exception e) {
             log.warn("Impossible de récupérer la facture Stripe {} pour la commande : {}", invoiceId, e.getMessage());
