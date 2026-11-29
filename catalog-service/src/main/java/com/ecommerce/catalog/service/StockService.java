@@ -1,5 +1,6 @@
 package com.ecommerce.catalog.service;
 
+import com.ecommerce.catalog.entity.Variant;
 import com.ecommerce.catalog.dto.InventoryItemResponse;
 import com.ecommerce.catalog.dto.PageResponse;
 import com.ecommerce.catalog.repository.VariantRepository;
@@ -74,9 +75,9 @@ public class StockService {
         }
         // La ligne reste verrouillee par l'UPDATE jusqu'a la fin de la transaction : le stock relu est
         // exactement l'ancien plus delta, rien d'autre n'a pu le changer entre-temps.
-        InventoryItemResponse item = reload(variantId);
-        events.stockAdded(item.productId(), item.productStatus(), variantId, delta, item.stock());
-        return item;
+        Variant variant = reloadVariant(variantId);
+        events.stockAdded(variant, delta);
+        return InventoryItemResponse.from(variant);
     }
 
     @Transactional
@@ -165,9 +166,12 @@ public class StockService {
     }
 
     private InventoryItemResponse reload(Long variantId) {
+        return InventoryItemResponse.from(reloadVariant(variantId));
+    }
+
+    private Variant reloadVariant(Long variantId) {
         return variantRepository.findWithDetailsByIdIn(List.of(variantId)).stream()
                 .findFirst()
-                .map(InventoryItemResponse::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Variant " + variantId + " not found"));
     }
 

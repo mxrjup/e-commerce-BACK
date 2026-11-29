@@ -12,6 +12,10 @@ import lombok.Builder;
 /**
  * The unit price of a variant went down. Prices are excluding taxes, like
  * everywhere else in the catalog.
+ *
+ * <p>{@code productName}, {@code productSlug} and {@code vatRate} describe the
+ * variant for a customer message ("Sony WH-1000XM5 - Argent", its page, the VAT
+ * to show prices with taxes). They are null in events published before v1.2.0.
  */
 @Builder
 public record PriceDroppedEvent(
@@ -20,7 +24,10 @@ public record PriceDroppedEvent(
         Long productId,
         Long variantId,
         BigDecimal previousUnitPriceExclTax,
-        BigDecimal newUnitPriceExclTax
+        BigDecimal newUnitPriceExclTax,
+        String productName,
+        String productSlug,
+        BigDecimal vatRate
 ) implements CatalogEvent {
 
     public PriceDroppedEvent {

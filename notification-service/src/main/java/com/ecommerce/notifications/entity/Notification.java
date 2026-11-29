@@ -37,6 +37,10 @@ public class Notification {
     @Column(name = "message", nullable = false, columnDefinition = "TEXT")
     private String message;
 
+    // La page du produit concerne, pour ouvrir sa fiche depuis la notification ; vide sinon.
+    @Column(name = "product_slug", length = 255)
+    private String productSlug;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "alerte_variante_id")
     private VariantAlert variantAlert;

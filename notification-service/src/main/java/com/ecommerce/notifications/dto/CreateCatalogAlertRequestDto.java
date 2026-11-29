@@ -26,4 +26,16 @@ public class CreateCatalogAlertRequestDto {
 
     @DecimalMin(value = "0.01", message = "targetPriceExclTax must be greater than 0")
     private BigDecimal targetPriceExclTax;
+
+    /** Display snapshot of the product page, optional: « Sony WH-1000XM5 - Argent ». */
+    @jakarta.validation.constraints.Size(max = 255, message = "productName must be at most 255 characters")
+    private String productName;
+
+    @jakarta.validation.constraints.Size(max = 255, message = "productSlug must be at most 255 characters")
+    @jakarta.validation.constraints.Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$", message = "productSlug must be a slug")
+    private String productSlug;
+
+    @DecimalMin(value = "0", message = "vatRate must be between 0 and 100")
+    @jakarta.validation.constraints.DecimalMax(value = "100", message = "vatRate must be between 0 and 100")
+    private BigDecimal vatRate;
 }

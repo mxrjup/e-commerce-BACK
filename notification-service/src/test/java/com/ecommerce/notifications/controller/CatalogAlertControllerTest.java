@@ -78,6 +78,43 @@ class CatalogAlertControllerTest {
     }
 
     @Test
+    void shouldKeepTheProductPageSnapshot() throws Exception {
+        when(catalogAlertService.createAlert(eq("user-1"), any())).thenReturn(CatalogAlertResponseDto.builder()
+                .id(2L).variantId(13L).alertType(CatalogAlertType.BACK_IN_STOCK).active(true)
+                .productName("Sony WH-1000XM5 - Argent").productSlug("sony-wh-1000xm5")
+                .vatRate(new BigDecimal("20.00")).createdAt(Instant.now()).build());
+
+        mockMvc.perform(post("/api/v1/notifications/alerts")
+                        .with(jwt().jwt(j -> j.subject("user-1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"variantId": 13, "productId": 7, "alertType": "BACK_IN_STOCK",
+                                 "productName": "Sony WH-1000XM5 - Argent", "productSlug": "sony-wh-1000xm5", "vatRate": 20}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.productName").value("Sony WH-1000XM5 - Argent"))
+                .andExpect(jsonPath("$.productSlug").value("sony-wh-1000xm5"))
+                .andExpect(jsonPath("$.vatRate").value(20.00));
+
+        org.mockito.ArgumentCaptor<com.ecommerce.notifications.dto.CreateCatalogAlertRequestDto> sent =
+                org.mockito.ArgumentCaptor.forClass(com.ecommerce.notifications.dto.CreateCatalogAlertRequestDto.class);
+        org.mockito.Mockito.verify(catalogAlertService).createAlert(eq("user-1"), sent.capture());
+        org.assertj.core.api.Assertions.assertThat(sent.getValue().getProductSlug()).isEqualTo("sony-wh-1000xm5");
+        org.assertj.core.api.Assertions.assertThat(sent.getValue().getVatRate()).isEqualByComparingTo("20");
+    }
+
+    @Test
+    void shouldRefuseAWrongSnapshot() throws Exception {
+        mockMvc.perform(post("/api/v1/notifications/alerts")
+                        .with(jwt().jwt(j -> j.subject("user-1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"variantId": 13, "alertType": "BACK_IN_STOCK", "productSlug": "../admin", "vatRate": 150}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void shouldReturn409WhenDuplicateActiveAlert() throws Exception {
         when(catalogAlertService.createAlert(eq("user-1"), any()))
                 .thenThrow(new ConflictException("An active alert already exists"));
