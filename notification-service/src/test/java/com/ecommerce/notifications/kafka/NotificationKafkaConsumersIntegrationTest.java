@@ -311,11 +311,13 @@ class NotificationKafkaConsumersIntegrationTest {
             assertThat(priceNotification.getMessage())
                     .isEqualTo("Sony WH-1000XM5 - Noir est passé de 380,11\u00a0€ à 378,91\u00a0€ TTC.");
             assertThat(priceNotification.getProductSlug()).isEqualTo("sony-wh-1000xm5");
+            assertThat(priceNotification.getVariantId()).isEqualTo(31L);
 
             Notification stockNotification = notificationRepository.findByRecipientIdOrderByCreatedAtDesc("user-e").getFirst();
             assertThat(stockNotification.getTitle()).isEqualTo("De nouveau en stock : Sony WH-1000XM5 - Argent");
             assertThat(stockNotification.getMessage()).startsWith("Sony WH-1000XM5 - Argent est de nouveau disponible.");
             assertThat(stockNotification.getProductSlug()).isEqualTo("sony-wh-1000xm5");
+            assertThat(stockNotification.getVariantId()).isEqualTo(32L);
         });
     }
 }

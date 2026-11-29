@@ -151,6 +151,7 @@ public class CatalogAlertService {
                             .title(title)
                             .message(message)
                             .productSlug(firstNonNull(event.productSlug(), subscription.getProductSlug()))
+                            .variantId(event.variantId())
                             .read(false)
                             .build()
             );
@@ -207,6 +208,7 @@ public class CatalogAlertService {
                             .title(title)
                             .message(message)
                             .productSlug(firstNonNull(event.productSlug(), subscription.getProductSlug()))
+                            .variantId(event.variantId())
                             .read(false)
                             .build()
             );
