@@ -22,6 +22,8 @@ public class OrderResponse {
     private Long shippingAddressId;
     /** The address as it was when the order was placed; null for orders placed before it was kept. */
     private ShippingAddress shippingAddress;
+    private String carrier;
+    private String trackingNumber;
     private BigDecimal totalExclTax;
     private BigDecimal totalInclTax;
     private Instant createdAt;
@@ -36,6 +38,8 @@ public class OrderResponse {
             .deliveryMode(order.getDeliveryMode() != null ? order.getDeliveryMode().name() : null)
             .shippingAddressId(order.getShippingAddressId())
             .shippingAddress(ShippingAddress.frozenIn(order))
+            .carrier(order.getCarrier())
+            .trackingNumber(order.getTrackingNumber())
             .totalExclTax(order.getTotalExclTax())
             .totalInclTax(order.getTotalInclTax())
             .createdAt(order.getCreatedAt())

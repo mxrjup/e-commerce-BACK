@@ -46,6 +46,10 @@ import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.ecommerce.order.dto.AdminOrderStatusRequest;
+import com.ecommerce.order.entity.DeliveryMode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -495,35 +499,76 @@ public class OrderService {
         }
     }
 
-    public void updateStatus(Order order, OrderStatus nextStatus) {
+    /**
+     * Le back-office expedie une commande payee, puis la marque livree. Le passage a « en preparation »
+     * reste le travail du webhook Stripe, et l'annulation n'est pas proposee : une commande payee
+     * demanderait un remboursement Stripe, une commande non payee garde une session Stripe ouverte.
+     */
+    @Transactional
+    public OrderResponse changeStatusForAdmin(Long orderId, AdminOrderStatusRequest request) {
+        Order order = orderRepository.findById(orderId)
+            .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable : " + orderId));
         OrderStatus current = order.getStatus();
+        OrderStatus next = request.status();
 
-        boolean allowed = switch (current) {
-            case NEW -> nextStatus == OrderStatus.IN_PREPARATION;
-            case IN_PREPARATION -> nextStatus == OrderStatus.SHIPPED;
-            case SHIPPED -> nextStatus == OrderStatus.DELIVERED;
-            case DELIVERED, CANCELLED -> false;
-        };
-
+        boolean allowed = (current == OrderStatus.IN_PREPARATION && next == OrderStatus.SHIPPED)
+            || (current == OrderStatus.SHIPPED && next == OrderStatus.DELIVERED);
         if (!allowed) {
-            throw new IllegalStateException(
-                "Transition invalide : " + current + " -> " + nextStatus
-            );
+            throw new ConflictException("La commande " + order.getOrderNumber() + " est « " + current
+                + " » : elle ne peut pas passer à « " + next + " ».");
         }
 
-        order.setStatus(nextStatus);
+        if (next == OrderStatus.SHIPPED) {
+            String carrier = blankToNull(request.carrier());
+            String trackingNumber = blankToNull(request.trackingNumber());
+            if (order.getDeliveryMode() != DeliveryMode.CLICK_AND_COLLECT
+                && (carrier == null || trackingNumber == null)) {
+                throw new BadRequestException("Le transporteur et le numéro de suivi sont obligatoires pour expédier.");
+            }
+            order.setCarrier(carrier);
+            order.setTrackingNumber(trackingNumber);
+        }
 
-        OrderStatusChangedEvent event = new OrderStatusChangedEvent(
+        order.setStatus(next);
+        publishStatusChangeAfterCommit(new OrderStatusChangedEvent(
             UUID.randomUUID(),
             Instant.now(),
             order.getId(),
             order.getOrderNumber(),
             order.getUserId(),
             current.name(),
-            nextStatus.name()
-        );
+            next.name()
+        ));
+        return OrderResponse.fromEntity(order);
+    }
 
-        kafkaTemplate.send(KafkaTopics.ORDER_STATUS_CHANGED, event);
+    /**
+     * Apres le commit seulement : une notification ne doit pas annoncer un changement annule.
+     * Cle = numero de commande, pour que les evenements d'une meme commande restent dans l'ordre.
+     */
+    private void publishStatusChangeAfterCommit(OrderStatusChangedEvent event) {
+        Runnable send = () -> {
+            try {
+                kafkaTemplate.send(KafkaTopics.ORDER_STATUS_CHANGED, event.orderNumber(), event);
+            } catch (Exception e) {
+                log.error("Échec de publication du changement de statut de la commande {} : {}",
+                    event.orderNumber(), e.getMessage(), e);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    send.run();
+                }
+            });
+        } else {
+            send.run();
+        }
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Transactional(readOnly = true)
