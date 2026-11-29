@@ -89,6 +89,10 @@ class CatalogEventsTest {
         assertThat(drop.productId()).isEqualTo(productOf("LOGI-G915TKL-AZ-NOI"));
         assertThat(drop.previousUnitPriceExclTax()).isEqualByComparingTo("166.76");
         assertThat(drop.newUnitPriceExclTax()).isEqualByComparingTo("150.09");
+        // De quoi ecrire au client sans rappeler le catalogue (v1.2.0).
+        assertThat(drop.productName()).isEqualTo("Logitech G915 TKL - Noir, AZERTY");
+        assertThat(drop.productSlug()).isEqualTo("logitech-g915-tkl");
+        assertThat(drop.vatRate()).isEqualByComparingTo("20");
     }
 
     @Test
@@ -146,6 +150,9 @@ class CatalogEventsTest {
         BackInStockEvent restock = (BackInStockEvent) sentFor(k70);
         assertThat(restock.productId()).isEqualTo(productOf("CORS-K70PRO-AZ-NOI"));
         assertThat(restock.availableQuantity()).isEqualTo(5);
+        assertThat(restock.productName()).isEqualTo("Corsair K70 RGB Pro - Noir, AZERTY");
+        assertThat(restock.productSlug()).isEqualTo("corsair-k70-rgb-pro");
+        assertThat(restock.vatRate()).isEqualByComparingTo("20");
     }
 
     @Test

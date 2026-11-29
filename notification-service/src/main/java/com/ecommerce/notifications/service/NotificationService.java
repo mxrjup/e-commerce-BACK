@@ -146,6 +146,7 @@ public class NotificationService {
                 .type(notification.getType())
                 .title(notification.getTitle())
                 .message(notification.getMessage())
+                .productSlug(notification.getProductSlug())
                 .read(notification.isRead())
                 .readAt(notification.getReadAt())
                 .createdAt(notification.getCreatedAt())

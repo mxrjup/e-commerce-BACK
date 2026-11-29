@@ -1,5 +1,6 @@
 package com.ecommerce.common.event;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -10,6 +11,10 @@ import lombok.Builder;
 
 /**
  * A variant that was out of stock can be ordered again.
+ *
+ * <p>{@code productName}, {@code productSlug} and {@code vatRate} describe the
+ * variant for a customer message ("Sony WH-1000XM5 - Argent", its page, the VAT
+ * to show prices with taxes). They are null in events published before v1.2.0.
  */
 @Builder
 public record BackInStockEvent(
@@ -17,7 +22,10 @@ public record BackInStockEvent(
         @JsonFormat(shape = JsonFormat.Shape.STRING) Instant occurredAt,
         Long productId,
         Long variantId,
-        int availableQuantity
+        int availableQuantity,
+        String productName,
+        String productSlug,
+        BigDecimal vatRate
 ) implements CatalogEvent {
 
     public BackInStockEvent {

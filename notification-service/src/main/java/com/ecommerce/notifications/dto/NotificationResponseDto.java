@@ -13,6 +13,7 @@ public class NotificationResponseDto {
     private NotificationType type;
     private String title;
     private String message;
+    private String productSlug;
     private boolean read;
     private Instant readAt;
     private Instant createdAt;

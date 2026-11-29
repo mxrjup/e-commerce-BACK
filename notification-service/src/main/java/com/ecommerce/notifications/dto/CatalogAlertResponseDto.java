@@ -15,6 +15,9 @@ public class CatalogAlertResponseDto {
     private Long variantId;
     private CatalogAlertType alertType;
     private BigDecimal targetPriceExclTax;
+    private String productName;
+    private String productSlug;
+    private BigDecimal vatRate;
     private boolean active;
     private Instant triggeredAt;
     private Instant createdAt;

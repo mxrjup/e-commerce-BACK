@@ -243,6 +243,8 @@ class NotificationKafkaConsumersIntegrationTest {
             List<Notification> userANotifs = notificationRepository.findByRecipientIdOrderByCreatedAtDesc("user-a");
             assertThat(userANotifs).hasSize(1);
             assertThat(userANotifs.getFirst().getType()).isEqualTo(NotificationType.VARIANT_ALERT);
+            // Evenement d'avant la v1.2.0, sans nom ni TVA : le message d'avant, en hors taxes.
+            assertThat(userANotifs.getFirst().getMessage()).contains("50,00").contains("HT");
 
             CatalogAlertSubscription updatedA = catalogAlertSubscriptionRepository.findById(alertUserA.getId()).orElseThrow();
             assertThat(updatedA.isActive()).isFalse();
@@ -274,6 +276,46 @@ class NotificationKafkaConsumersIntegrationTest {
             CatalogAlertSubscription updatedC = catalogAlertSubscriptionRepository.findById(alertUserC.getId()).orElseThrow();
             assertThat(updatedC.isActive()).isFalse();
             assertThat(updatedC.getTriggeredAt()).isNotNull();
+        });
+    }
+
+    @Test
+    void shouldNameTheProductShowPricesWithTaxesAndLinkToItsPage() throws Exception {
+        catalogAlertSubscriptionRepository.save(CatalogAlertSubscription.builder()
+                .recipientId("user-d").productId(30L).variantId(31L)
+                .alertType(CatalogAlertType.PRICE_DROP).active(true).build());
+        // Alerte creee depuis la fiche : elle garde le nom et la TVA, utilises si l'evenement ne les a pas.
+        catalogAlertSubscriptionRepository.save(CatalogAlertSubscription.builder()
+                .recipientId("user-e").productId(30L).variantId(32L)
+                .alertType(CatalogAlertType.BACK_IN_STOCK).active(true)
+                .productName("Sony WH-1000XM5 - Argent").productSlug("sony-wh-1000xm5")
+                .vatRate(new BigDecimal("20.00")).build());
+
+        PriceDroppedEvent drop = PriceDroppedEvent.builder()
+                .productId(30L).variantId(31L)
+                .previousUnitPriceExclTax(new BigDecimal("316.76"))
+                .newUnitPriceExclTax(new BigDecimal("315.76"))
+                .productName("Sony WH-1000XM5 - Noir").productSlug("sony-wh-1000xm5")
+                .vatRate(new BigDecimal("20"))
+                .build();
+        BackInStockEvent restock = BackInStockEvent.builder()
+                .productId(30L).variantId(32L).availableQuantity(1)
+                .build();
+
+        kafkaTemplate.send(KafkaTopics.CATALOG_EVENTS, "31", drop).get();
+        kafkaTemplate.send(KafkaTopics.CATALOG_EVENTS, "32", restock).get();
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            Notification priceNotification = notificationRepository.findByRecipientIdOrderByCreatedAtDesc("user-d").getFirst();
+            assertThat(priceNotification.getTitle()).isEqualTo("Baisse de prix : Sony WH-1000XM5 - Noir");
+            assertThat(priceNotification.getMessage())
+                    .isEqualTo("Sony WH-1000XM5 - Noir est passé de 380,11\u00a0€ à 378,91\u00a0€ TTC.");
+            assertThat(priceNotification.getProductSlug()).isEqualTo("sony-wh-1000xm5");
+
+            Notification stockNotification = notificationRepository.findByRecipientIdOrderByCreatedAtDesc("user-e").getFirst();
+            assertThat(stockNotification.getTitle()).isEqualTo("De nouveau en stock : Sony WH-1000XM5 - Argent");
+            assertThat(stockNotification.getMessage()).startsWith("Sony WH-1000XM5 - Argent est de nouveau disponible.");
+            assertThat(stockNotification.getProductSlug()).isEqualTo("sony-wh-1000xm5");
         });
     }
 }
