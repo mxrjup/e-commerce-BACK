@@ -14,6 +14,7 @@ import com.ecommerce.common.kafka.KafkaTopics;
 import com.ecommerce.order.client.CatalogClient;
 import com.ecommerce.order.client.CatalogVariantResponse;
 import com.ecommerce.order.client.ShippingAddress;
+import com.ecommerce.order.client.StoreSettingsClient;
 import com.ecommerce.order.client.UserAddressClient;
 import com.ecommerce.order.config.StripeProperties;
 import com.ecommerce.order.dto.CheckoutItemRequest;
@@ -76,9 +77,29 @@ class OrderServiceTest {
     private static final ShippingAddress HOME =
         new ShippingAddress("Wassim Ben Nacef", "4 place albert 1er", "Bat. B", "34090", "Montpellier", "France");
 
+    @MockBean
+    private StoreSettingsClient storeSettingsClient;
+
     @BeforeEach
     void customerOwnsAddress100() {
         when(userAddressClient.findAddress(1L, 100L)).thenReturn(Optional.of(HOME));
+        when(storeSettingsClient.shippingSettings()).thenReturn(new StoreSettingsClient.ShippingSettings(
+            new BigDecimal("4.90"), new BigDecimal("9.90"), new BigDecimal("50.00"), BigDecimal.ZERO));
+    }
+
+    @Test
+    @DisplayName("Checkout below the minimum order amount of the store settings is refused before Stripe")
+    void testCheckout_BelowMinimumOrderAmount() throws Exception {
+        when(storeSettingsClient.shippingSettings()).thenReturn(new StoreSettingsClient.ShippingSettings(
+            new BigDecimal("4.99"), new BigDecimal("9.99"), new BigDecimal("50.00"), new BigDecimal("10.00")));
+        when(catalogClient.getVariant(30L)).thenReturn(
+            new CatalogVariantResponse(30L, "Patin", new BigDecimal("5.00"), new BigDecimal("20.00"), new BigDecimal("2.00"), 9, true));
+
+        BadRequestException refused = assertThrows(BadRequestException.class, () -> orderService.checkout(1L, null,
+            new CheckoutRequest(100L, DeliveryMode.STANDARD, List.of(new CheckoutItemRequest(30L, 1)))));
+
+        assertEquals("Le montant minimum de commande est de 10,00 €", refused.getMessage());
+        verify(stripeClient.checkout().sessions(), never()).create(any(SessionCreateParams.class));
     }
 
     @MockBean

@@ -21,6 +21,7 @@ import com.ecommerce.common.exception.ResourceNotFoundException;
 import com.ecommerce.order.client.CatalogClient;
 import com.ecommerce.order.client.CatalogVariantResponse;
 import com.ecommerce.order.client.ShippingAddress;
+import com.ecommerce.order.client.StoreSettingsClient;
 import com.ecommerce.order.client.UserAddressClient;
 import com.ecommerce.order.config.StripeProperties;
 import com.ecommerce.order.dto.CheckoutItemRequest;
@@ -63,6 +64,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final ShippingService shippingService;
+    private final StoreSettingsClient storeSettingsClient;
     private final StripeClient stripeClient;
     private final StripeProperties stripeProperties;
     private final KafkaTemplate<String, Object> kafkaTemplate;
@@ -204,7 +206,13 @@ public class OrderService {
             totalTtc = totalTtc.add(item.getSubTotalInclTax());
         }
 
-        BigDecimal shippingFee = shippingService.calculateShippingCost(request.getDeliveryMode(), totalTtc);
+        // Les reglages du back-office (Parametres) : minimum de commande sur les articles, puis frais de port.
+        StoreSettingsClient.ShippingSettings settings = storeSettingsClient.shippingSettings();
+        if (totalTtc.compareTo(settings.minimumOrderAmount()) < 0) {
+            throw new BadRequestException("Le montant minimum de commande est de "
+                + settings.minimumOrderAmount().setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " €");
+        }
+        BigDecimal shippingFee = shippingService.calculateShippingCost(request.getDeliveryMode(), totalTtc, settings);
         totalTtc = totalTtc.add(shippingFee);
 
         order.setTotalExclTax(totalHt);
