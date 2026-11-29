@@ -1,6 +1,8 @@
 package com.ecommerce.users;
 
+import com.ecommerce.users.entity.Address;
 import com.ecommerce.users.entity.User;
+import com.ecommerce.users.repository.AddressRepository;
 import com.ecommerce.users.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class InternalUserReadTest {
     @Autowired MockMvc mvc;
     @Autowired UserRepository repository;
+    @Autowired AddressRepository addressRepository;
     @MockBean JwtDecoder jwtDecoder;
 
     @Test
@@ -74,6 +77,36 @@ class InternalUserReadTest {
                     .andExpect(status().isNotFound());
         } finally {
             repository.deleteById(user.getId());
+        }
+    }
+
+    @Test
+    void readsAnAddressOnlyForItsOwner() throws Exception {
+        User owner = repository.save(User.builder().authProviderId("address-owner").email("owner@test").build());
+        User other = repository.save(User.builder().authProviderId("address-other").email("other@test").build());
+        Address home = addressRepository.save(Address.builder().user(owner).label("Domicile").recipient("Wassim Ben Nacef")
+                .street("4 place albert 1er").zipCode("34090").city("Montpellier").country("France").build());
+        try {
+            mvc.perform(get("/api/internal/users/" + owner.getId() + "/addresses/" + home.getId())
+                            .header("X-MCP-Service-Key", "test-read-key"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.recipient").value("Wassim Ben Nacef"))
+                    .andExpect(jsonPath("$.street").value("4 place albert 1er"))
+                    .andExpect(jsonPath("$.zipCode").value("34090"))
+                    .andExpect(jsonPath("$.city").value("Montpellier"));
+            // L'adresse d'un autre client, ou une adresse qui n'existe pas : 404, rien n'est revele.
+            mvc.perform(get("/api/internal/users/" + other.getId() + "/addresses/" + home.getId())
+                            .header("X-MCP-Service-Key", "test-read-key"))
+                    .andExpect(status().isNotFound());
+            mvc.perform(get("/api/internal/users/" + owner.getId() + "/addresses/999999999")
+                            .header("X-MCP-Service-Key", "test-read-key"))
+                    .andExpect(status().isNotFound());
+            mvc.perform(get("/api/internal/users/" + owner.getId() + "/addresses/" + home.getId()))
+                    .andExpect(status().isForbidden());
+        } finally {
+            addressRepository.deleteById(home.getId());
+            repository.deleteById(owner.getId());
+            repository.deleteById(other.getId());
         }
     }
 }

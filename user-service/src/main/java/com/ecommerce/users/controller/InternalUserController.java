@@ -1,6 +1,7 @@
 package com.ecommerce.users.controller;
 
 import com.ecommerce.users.entity.User;
+import com.ecommerce.users.repository.AddressRepository;
 import com.ecommerce.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -19,6 +20,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class InternalUserController {
     private final UserRepository repository;
+    private final AddressRepository addresses;
 
     public record UserRead(Long id, String email, String firstName, String lastName) {
         static UserRead from(User user) {
@@ -85,4 +87,21 @@ public class InternalUserController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
+    public record UserAddress(Long id, String recipient, String street, String complement,
+            String zipCode, String city, String country) {
+    }
+
+    /**
+     * An address of this user, for order-service to freeze it in an order. 404
+     * when the address does not exist or belongs to someone else: an order can
+     * only be delivered to one of the customer's own addresses.
+     */
+    @GetMapping("/{id}/addresses/{addressId}")
+    public UserAddress getAddress(@PathVariable Long id, @PathVariable Long addressId) {
+        if (id <= 0 || addressId <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "IDs must be positive");
+        return addresses.findByIdAndUserId(addressId, id)
+                .map(a -> new UserAddress(a.getId(), a.getRecipient(), a.getStreet(), a.getComplement(),
+                        a.getZipCode(), a.getCity(), a.getCountry()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Address not found for this user"));
+    }
 }
