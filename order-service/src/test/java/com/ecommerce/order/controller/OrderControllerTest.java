@@ -120,7 +120,8 @@ class OrderControllerTest {
             "STANDARD",
             BigDecimal.valueOf(149.90),
             3,
-            Instant.parse("2026-11-11T10:30:00Z")
+            Instant.parse("2026-11-11T10:30:00Z"),
+            "https://invoice.stripe.com/i/acct_test/inv_123"
         );
 
         when(orderService.getOrderHistory(42L)).thenReturn(List.of(history));
@@ -133,7 +134,8 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$[0].orderNumber").value("CMD-2026-000123"))
                 .andExpect(jsonPath("$[0].status").value("PAID"))
                 .andExpect(jsonPath("$[0].deliveryMode").value("STANDARD"))
-                .andExpect(jsonPath("$[0].itemCount").value(3));
+                .andExpect(jsonPath("$[0].itemCount").value(3))
+                .andExpect(jsonPath("$[0].invoiceUrl").value("https://invoice.stripe.com/i/acct_test/inv_123"));
 
         verify(orderService).getOrderHistory(42L);
     }

@@ -11,7 +11,9 @@ public record OrderHistoryResponse(
     String deliveryMode,
     BigDecimal totalInclTax,
     int itemCount,
-    Instant createdAt
+    Instant createdAt,
+    /** The Stripe invoice once the order is paid, null before: the app shows « Voir la facture » only with it. */
+    String invoiceUrl
 ) {
     public static OrderHistoryResponse fromEntity(Order order) {
         return new OrderHistoryResponse(
@@ -21,7 +23,8 @@ public record OrderHistoryResponse(
             order.getDeliveryMode() != null ? order.getDeliveryMode().name() : null,
             order.getTotalInclTax(),
             order.getItems() != null ? order.getItems().size() : 0,
-            order.getCreatedAt()
+            order.getCreatedAt(),
+            order.getInvoiceUrl()
         );
     }
 }
