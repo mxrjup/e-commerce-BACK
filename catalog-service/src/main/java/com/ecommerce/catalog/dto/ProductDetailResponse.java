@@ -4,6 +4,7 @@ import com.ecommerce.catalog.entity.Attribute;
 import com.ecommerce.catalog.entity.AttributeValue;
 import com.ecommerce.catalog.entity.Product;
 import com.ecommerce.catalog.entity.ProductSpecification;
+import com.ecommerce.catalog.entity.ProductStatus;
 import com.ecommerce.catalog.entity.Universe;
 import com.ecommerce.catalog.entity.Variant;
 import com.ecommerce.catalog.entity.VariantImage;
@@ -25,6 +26,8 @@ import java.util.Map;
  *
  * @param description HTML from the back-office editor
  * @param attributes  what the customer chooses, in a stable order: "Couleur" then "Layout clavier"
+ * @param accessories the products suggested with this one, as catalogue cards: only the ones on sale,
+ *                    by title, at most {@link #MAX_ACCESSORIES}
  */
 public record ProductDetailResponse(
         Long id,
@@ -37,7 +40,10 @@ public record ProductDetailResponse(
         BigDecimal vatRate,
         List<SpecificationView> specifications,
         List<AttributeView> attributes,
-        List<VariantView> variants) {
+        List<VariantView> variants,
+        List<ProductCardResponse> accessories) {
+
+    public static final int MAX_ACCESSORIES = 8;
 
     public record BrandView(String name, String slug, String logoUrl) {
     }
@@ -90,7 +96,19 @@ public record ProductDetailResponse(
                         .map((ProductSpecification spec) -> new SpecificationView(spec.getKey(), spec.getValue()))
                         .toList(),
                 attributes(product),
-                product.getVariants().stream().map(variant -> variant(variant, rate)).toList());
+                product.getVariants().stream().map(variant -> variant(variant, rate)).toList(),
+                accessories(product));
+    }
+
+    /** Like a product page: a draft, an archived product or one without variant is not shown. */
+    private static List<ProductCardResponse> accessories(Product product) {
+        return product.getAccessories().stream()
+                .filter(accessory -> accessory.getStatus() == ProductStatus.PUBLIE)
+                .filter(accessory -> !accessory.getVariants().isEmpty())
+                .sorted(Product.BY_TITLE)
+                .limit(MAX_ACCESSORIES)
+                .map(ProductCardResponse::from)
+                .toList();
     }
 
     private static List<AttributeView> attributes(Product product) {
