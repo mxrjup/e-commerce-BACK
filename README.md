@@ -159,24 +159,24 @@ spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://keycloak:8080/realm
 Configurer les deux sur la même URL interne produit des jetons dont le `iss` ne
 correspond à rien de ce que voit le navigateur, et la validation échoue.
 
-### Google et Apple
+### Connexion par e-mail seulement (pas de Google ni d'Apple)
 
-Les deux fournisseurs sont importés **désactivés et sans identifiants**. Pour
-en essayer un : renseigner le couple dans `.env`, relancer la stack, puis
-activer le fournisseur dans la console d'administration.
+Les clients se connectent avec leur adresse e-mail et un mot de passe, rien
+d'autre. Google et Apple étaient prévus au départ (T03), puis **abandonnés** en
+novembre 2026 :
 
-- **Google** utilise le fournisseur intégré de Keycloak.
-- **Apple** n'a pas de fournisseur intégré : il est déclaré comme fournisseur
-  OIDC générique pointant sur `appleid.apple.com`. Deux conséquences à prévoir.
-  Son `clientSecret` n'est pas un secret statique mais **un JWT signé avec une
-  clé `.p8`, valable six mois au maximum**, donc à régénérer périodiquement —
-  il faudra une tâche dédiée avant la production. Et Apple ne transmet le nom
-  et l'e-mail qu'au tout premier consentement de l'utilisateur.
+- **Google** exige, pour ouvrir la connexion à tout le monde, une page d'accueil
+  et une page de règles de confidentialité publiées sur un domaine dont on
+  prouve la propriété ; le nôtre appartient à l'école. Le mode « test » de
+  Google limite la connexion à une liste d'adresses : pas défendable pour une
+  boutique.
+- **Apple** demande un compte Apple Developer payant, et un `clientSecret` qui
+  est un JWT signé à régénérer au moins tous les six mois.
 
-Le parcours de première connexion par un fournisseur reste le flux Keycloak par
-défaut, qui **demande une confirmation de liaison** quand l'adresse existe
-déjà. Lier automatiquement sur un e-mail vérifié demande un flux
-d'authentification personnalisé : décision à prendre avec `U06` (#70).
+Le realm ne déclare donc aucun fournisseur d'identité, et l'application mobile
+n'a plus de bouton Google ni Apple. Pour les réintroduire : un fournisseur dans
+le realm (`identityProviders`), ses identifiants dans un secret, et un bouton
+dans l'application qui passe `kc_idp_hint` à Keycloak.
 
 ### Réexporter le realm après une modification dans la console
 
