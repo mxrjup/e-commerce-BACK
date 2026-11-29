@@ -53,6 +53,9 @@ class OrderReadsTest {
         fresh.setOrderNumber(orderService.generateOrderNumber());
         fresh.setStatus(OrderStatus.IN_PREPARATION);
         fresh.setDeliveryMode(DeliveryMode.STANDARD);
+        fresh.setShippingAddressId(5L);
+        fresh.setCarrier("Colissimo");
+        fresh.setTrackingNumber("6A12345678901");
         fresh.addItem(new OrderItem(fresh, 4L, "Logitech G915 TKL - Noir, AZERTY",
                 new BigDecimal("166.76"), new BigDecimal("20.00"), 2));
         order = orderRepository.save(fresh);
@@ -72,7 +75,12 @@ class OrderReadsTest {
 
     @Test
     void shouldShowTheDetailOfAnOrderToItsCustomer() {
-        assertThat(orderService.getOrderDetail(7L, order.getId()).items()).hasSize(1);
+        var detail = orderService.getOrderDetail(7L, order.getId());
+        assertThat(detail.items()).hasSize(1);
+        // Les vraies donnees de livraison, que l'appli affichait inventees (n°17).
+        assertThat(detail.shippingAddressId()).isEqualTo(5L);
+        assertThat(detail.carrier()).isEqualTo("Colissimo");
+        assertThat(detail.trackingNumber()).isEqualTo("6A12345678901");
     }
 
     @Test

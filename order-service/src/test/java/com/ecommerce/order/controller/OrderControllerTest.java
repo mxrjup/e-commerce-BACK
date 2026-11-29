@@ -152,7 +152,10 @@ class OrderControllerTest {
             BigDecimal.valueOf(149.90),
             Instant.parse("2026-11-11T10:30:00Z"),
             "https://invoice.stripe.com/invoice/test_123",
-            List.of()
+            List.of(),
+            5L,
+            "Colissimo",
+            "6A12345678901"
         );
 
         when(orderService.getOrderDetail(42L, 42L)).thenReturn(detail);
@@ -165,7 +168,10 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.orderNumber").value("CMD-2026-000123"))
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.deliveryMode").value("STANDARD"))
-                .andExpect(jsonPath("$.invoiceUrl").value("https://invoice.stripe.com/invoice/test_123"));
+                .andExpect(jsonPath("$.invoiceUrl").value("https://invoice.stripe.com/invoice/test_123"))
+                .andExpect(jsonPath("$.shippingAddressId").value(5))
+                .andExpect(jsonPath("$.carrier").value("Colissimo"))
+                .andExpect(jsonPath("$.trackingNumber").value("6A12345678901"));
 
         verify(orderService).getOrderDetail(42L, 42L);
     }
