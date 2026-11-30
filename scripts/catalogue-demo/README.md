@@ -19,6 +19,7 @@ Il faut Python 3.9+ et Pillow.
 
 Ensuite, même API :
 - `galeries.py --cache <dossier>` : couleurs et capacités réelles en variantes, galerie de photos par variante (fiches LDLC de `produits.json`) ;
+- `accessoires.py` : complète les accessoires suggérés de chaque produit jusqu'à 4 (catégories complémentaires, même univers d'abord ; ceux choisis à la main sont gardés) ;
 - `avis.py` : 1 à 4 avis par produit, d'auteurs fictifs `demo-client-N` (rejouable, un avis par auteur et par produit).
 
 **Photos** : ce sont les visuels officiels des fabricants, repris des fiches du revendeur LDLC, pour une démonstration
