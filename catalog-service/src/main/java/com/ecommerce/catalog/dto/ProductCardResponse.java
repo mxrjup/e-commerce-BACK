@@ -17,6 +17,8 @@ import java.util.Objects;
  * @param regularPriceInclTax the struck-through price when the cheapest variant is on sale, or null
  * @param available           at least one variant is in stock
  * @param imageUrl            the main photo of the cheapest variant, or of any variant, or null
+ * @param averageRating       the mean of the reviews, or null without reviews (or where the list does not compute it)
+ * @param reviewCount         the number of reviews, 0 without them
  */
 public record ProductCardResponse(
         Long id,
@@ -28,13 +30,19 @@ public record ProductCardResponse(
         BigDecimal regularPriceInclTax,
         String imageUrl,
         boolean available,
-        int variantCount) {
+        int variantCount,
+        Double averageRating,
+        long reviewCount) {
 
     /** A brand, category or universe as a product shows it. */
     public record ReferenceView(String name, String slug) {
     }
 
     public static ProductCardResponse from(Product product) {
+        return from(product, null, 0);
+    }
+
+    public static ProductCardResponse from(Product product, Double averageRating, long reviewCount) {
         BigDecimal rate = product.getVatRate().getRate();
         Variant cheapest = product.getVariants().stream()
                 .min(Comparator.comparing((Variant variant) -> Prices.currentInclTax(variant, rate))
@@ -55,7 +63,9 @@ public record ProductCardResponse(
                 Prices.regularInclTax(cheapest, rate),
                 imageUrl,
                 product.getVariants().stream().anyMatch(variant -> variant.getStock() > 0),
-                product.getVariants().size());
+                product.getVariants().size(),
+                averageRating,
+                reviewCount);
     }
 
     private static String firstImage(Variant variant) {
