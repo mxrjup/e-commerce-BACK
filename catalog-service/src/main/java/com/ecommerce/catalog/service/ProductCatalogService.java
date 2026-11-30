@@ -9,6 +9,7 @@ import com.ecommerce.catalog.entity.Product;
 import com.ecommerce.catalog.entity.ProductStatus;
 import com.ecommerce.catalog.repository.CategoryRepository;
 import com.ecommerce.catalog.repository.ProductRepository;
+import com.ecommerce.catalog.repository.ProductReviewRepository;
 import com.ecommerce.catalog.repository.ProductSearchRepository;
 import com.ecommerce.catalog.support.CategoryTree;
 import com.ecommerce.common.exception.BadRequestException;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** The storefront side of the products (C02): published products only. */
 @Service
@@ -45,6 +47,7 @@ public class ProductCatalogService {
     private final ProductSearchRepository searchRepository;
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductReviewRepository reviewRepository;
 
     /**
      * @param category a category slug; its sub-categories are included. An unknown slug gives an empty page.
@@ -79,8 +82,16 @@ public class ProductCatalogService {
         }
 
         long total = searchRepository.count(criteria);
-        List<ProductCardResponse> content = total == 0 ? List.of()
-                : searchRepository.page(criteria, order, page, size).stream().map(ProductCardResponse::from).toList();
+        List<Product> products = total == 0 ? List.of() : searchRepository.page(criteria, order, page, size);
+        // La note de chaque carte, en une requete pour toute la page.
+        Map<Long, ProductReviewRepository.ProductStatistics> ratings = products.isEmpty() ? Map.of()
+                : reviewRepository.statisticsByProduct(products.stream().map(Product::getId).toList()).stream()
+                        .collect(Collectors.toMap(ProductReviewRepository.ProductStatistics::getProductId, s -> s));
+        List<ProductCardResponse> content = products.stream().map(product -> {
+            ProductReviewRepository.ProductStatistics rating = ratings.get(product.getId());
+            return rating == null ? ProductCardResponse.from(product)
+                    : ProductCardResponse.from(product, rating.getAverageRating(), rating.getTotalReviews());
+        }).toList();
         return PageResponse.of(content, page, size, total);
     }
 
