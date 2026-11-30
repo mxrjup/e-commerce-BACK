@@ -17,6 +17,10 @@ python -I scripts/catalogue-demo/charger.py --api http://127.0.0.1:18081 --photo
 Rejouable : un produit dont le slug existe n'est pas recréé, une variante qui a déjà une photo n'en reçoit pas d'autre.
 Il faut Python 3.9+ et Pillow.
 
+Ensuite, même API :
+- `galeries.py --cache <dossier>` : couleurs et capacités réelles en variantes, galerie de photos par variante (fiches LDLC de `produits.json`) ;
+- `avis.py` : 1 à 4 avis par produit, d'auteurs fictifs `demo-client-N` (rejouable, un avis par auteur et par produit).
+
 **Photos** : ce sont les visuels officiels des fabricants, repris des fiches du revendeur LDLC, pour une démonstration
 ponctuelle et non commerciale. Ils ne sont pas versionnés (droits des fabricants) : le dossier `--photos` sert de cache.
 Une boutique réelle utiliserait ses propres photos ou les kits presse des marques, avec leur accord.
