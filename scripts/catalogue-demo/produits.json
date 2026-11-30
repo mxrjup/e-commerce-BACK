@@ -736,5 +736,56 @@
     }
    ]
   }
- ]
+ ],
+ "ldlc": {
+  "logitech-mx-keys-s": "PB00556046",
+  "logitech-g915-tkl": "PB00376666",
+  "corsair-k70-rgb-pro": "PB00520587",
+  "razer-deathadder-v3-pro": "PB00514653",
+  "logitech-g502-x": "PB00513609",
+  "sony-wh-1000xm5": "PB00535836",
+  "corsair-hs80-rgb-wireless": "PB00452701",
+  "samsung-odyssey-g7-27": "PB00664267",
+  "dell-ultrasharp-u2723qe": "PB00536713",
+  "lg-ultragear-27gr95qe": "PB00548282",
+  "apple-macbook-air-13-m3": "PB00594951",
+  "lenovo-thinkpad-x1-carbon-gen-12": "PB00761596",
+  "asus-rog-zephyrus-g14": "PB00754916",
+  "asus-rog-strix-rtx-4070-ti-super": "PB00588209",
+  "samsung-990-pro": "PB00512844",
+  "crucial-pro-ddr5-6000": "PB00610221",
+  "apple-iphone-15": "PB00570870",
+  "samsung-galaxy-s24": "PB00588657",
+  "apple-macbook-pro-14-m3": "PB00579938",
+  "dell-xps-13": "PB00518979",
+  "hp-spectre-x360-14": "PB00568770",
+  "asus-rog-swift-pg27aqdm": "PB00547401",
+  "samsung-viewfinity-s8-27": "PB00677314",
+  "razer-blackwidow-v4": "PB00564222",
+  "logitech-mx-mechanical-mini": "PB00500374",
+  "logitech-mx-anywhere-3s": "PB00556043",
+  "razer-basilisk-v3": "PB00458493",
+  "steelseries-aerox-3": "PB00468706",
+  "sony-wh-1000xm4": "PB00384864",
+  "steelseries-arctis-nova-7": "PB00709264",
+  "asus-dual-geforce-rtx-4060": "PB00559139",
+  "amd-ryzen-7-7800x3d": "PB00546345",
+  "intel-core-i7-14700k": "PB00577022",
+  "samsung-t7-shield": "PB00498016",
+  "wd-black-sn850x": "PB00512211",
+  "crucial-p3-plus": "PB00503986",
+  "corsair-dominator-platinum-rgb-ddr5": "PB00535388",
+  "logitech-mx-master-3s": "PB00500370",
+  "lg-ultrafine-27up850": "PB00676825",
+  "keychron-k2-v2": "PB00721797"
+ },
+ "garderPhotos": [
+  "corsair-vengeance-rgb-ddr5"
+ ],
+ "ldlcCouleurs": {
+  "logitech-mx-master-3s": {
+   "Gris sidéral": "PB00500370",
+   "Blanc": "PB00500369"
+  }
+ }
 }
