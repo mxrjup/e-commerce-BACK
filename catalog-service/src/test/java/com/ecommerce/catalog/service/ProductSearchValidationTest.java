@@ -2,6 +2,7 @@ package com.ecommerce.catalog.service;
 
 import com.ecommerce.catalog.repository.CategoryRepository;
 import com.ecommerce.catalog.repository.ProductRepository;
+import com.ecommerce.catalog.repository.ProductReviewRepository;
 import com.ecommerce.catalog.repository.ProductSearchRepository;
 import com.ecommerce.common.exception.BadRequestException;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ import static org.mockito.Mockito.*;
 class ProductSearchValidationTest {
     private final ProductSearchRepository search = mock(ProductSearchRepository.class);
     private final ProductCatalogService service = new ProductCatalogService(search,
-            mock(ProductRepository.class), mock(CategoryRepository.class));
+            mock(ProductRepository.class), mock(CategoryRepository.class), mock(ProductReviewRepository.class));
 
     @Test void emptyAutocompleteDoesNotAccessPostgres() {
         assertThat(service.autocomplete(null, 8)).isEmpty();

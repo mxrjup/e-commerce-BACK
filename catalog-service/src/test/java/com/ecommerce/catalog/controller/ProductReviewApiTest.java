@@ -146,6 +146,21 @@ class ProductReviewApiTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    @Transactional // annule les avis a la fin
+    void showsTheRatingOnTheProductCards() throws Exception {
+        mvc.perform(review(PRODUCTS + "/logitech-mx-master-3s/reviews", "{\"rating\": 5, \"comment\": \"Parfait.\"}").header("X-Auth-Subject", "erin"))
+                .andExpect(status().isOk());
+        mvc.perform(review(PRODUCTS + "/logitech-mx-master-3s/reviews", "{\"rating\": 4, \"comment\": \"Tres bien.\"}").header("X-Auth-Subject", "frank"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get(PRODUCTS).param("size", "50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.slug == 'logitech-mx-master-3s')].reviewCount").value(org.hamcrest.Matchers.hasItem(2)))
+                .andExpect(jsonPath("$.content[?(@.slug == 'logitech-mx-master-3s')].averageRating").value(org.hamcrest.Matchers.hasItem(4.5)))
+                .andExpect(jsonPath("$.content[?(@.slug == 'razer-deathadder-v3-pro')].reviewCount").value(org.hamcrest.Matchers.hasItem(0)));
+    }
+
     private static MockHttpServletRequestBuilder review(String path, String body) {
         return post(path).contentType(APPLICATION_JSON).content(body);
     }
