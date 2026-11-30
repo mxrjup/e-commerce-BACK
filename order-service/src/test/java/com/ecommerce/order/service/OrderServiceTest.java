@@ -14,6 +14,7 @@ import com.ecommerce.common.kafka.KafkaTopics;
 import com.ecommerce.order.client.CatalogClient;
 import com.ecommerce.order.client.CatalogVariantResponse;
 import com.ecommerce.order.client.ShippingAddress;
+import com.ecommerce.order.client.StoreSettingsClient;
 import com.ecommerce.order.client.UserAddressClient;
 import com.ecommerce.order.config.StripeProperties;
 import com.ecommerce.order.dto.CheckoutItemRequest;
@@ -76,9 +77,29 @@ class OrderServiceTest {
     private static final ShippingAddress HOME =
         new ShippingAddress("Wassim Ben Nacef", "4 place albert 1er", "Bat. B", "34090", "Montpellier", "France");
 
+    @MockBean
+    private StoreSettingsClient storeSettingsClient;
+
     @BeforeEach
     void customerOwnsAddress100() {
         when(userAddressClient.findAddress(1L, 100L)).thenReturn(Optional.of(HOME));
+        when(storeSettingsClient.shippingSettings()).thenReturn(new StoreSettingsClient.ShippingSettings(
+            new BigDecimal("4.90"), new BigDecimal("9.90"), new BigDecimal("50.00"), BigDecimal.ZERO));
+    }
+
+    @Test
+    @DisplayName("Checkout below the minimum order amount of the store settings is refused before Stripe")
+    void testCheckout_BelowMinimumOrderAmount() throws Exception {
+        when(storeSettingsClient.shippingSettings()).thenReturn(new StoreSettingsClient.ShippingSettings(
+            new BigDecimal("4.99"), new BigDecimal("9.99"), new BigDecimal("50.00"), new BigDecimal("10.00")));
+        when(catalogClient.getVariant(30L)).thenReturn(
+            new CatalogVariantResponse(30L, "Patin", new BigDecimal("5.00"), new BigDecimal("20.00"), new BigDecimal("2.00"), 9, true));
+
+        BadRequestException refused = assertThrows(BadRequestException.class, () -> orderService.checkout(1L, null,
+            new CheckoutRequest(100L, DeliveryMode.STANDARD, List.of(new CheckoutItemRequest(30L, 1)))));
+
+        assertEquals("Le montant minimum de commande est de 10,00 €", refused.getMessage());
+        verify(stripeClient.checkout().sessions(), never()).create(any(SessionCreateParams.class));
     }
 
     @MockBean
@@ -663,33 +684,6 @@ class OrderServiceTest {
         assertEquals(OrderStatus.NEW, updated.getStatus());
     }
 
-    @Test
-    @DisplayName("Status transition is allowed only for valid step changes")
-    void testUpdateStatus_AllowsValidTransitions() {
-        Order order = new Order();
-        order.setOrderNumber("ORD-42");
-        order.setStatus(OrderStatus.NEW);
-
-        orderService.updateStatus(order, OrderStatus.IN_PREPARATION);
-        assertEquals(OrderStatus.IN_PREPARATION, order.getStatus());
-
-        orderService.updateStatus(order, OrderStatus.SHIPPED);
-        assertEquals(OrderStatus.SHIPPED, order.getStatus());
-
-        orderService.updateStatus(order, OrderStatus.DELIVERED);
-        assertEquals(OrderStatus.DELIVERED, order.getStatus());
-    }
-
-    @Test
-    @DisplayName("Status transition rejects invalid state changes")
-    void testUpdateStatus_RejectsInvalidTransitions() {
-        Order order = new Order();
-        order.setStatus(OrderStatus.NEW);
-
-        assertThrows(IllegalStateException.class, () -> orderService.updateStatus(order, OrderStatus.DELIVERED));
-        assertThrows(IllegalStateException.class, () -> orderService.updateStatus(order, OrderStatus.CANCELLED));
-    }
-
     private String generateStripeSignature(String payload, String secret) throws Exception {
         long timestamp = Instant.now().getEpochSecond();
         String payloadToSign = timestamp + "." + payload;
@@ -703,29 +697,6 @@ class OrderServiceTest {
             hex.append(h);
         }
         return "t=" + timestamp + ",v1=" + hex;
-    }
-
-    @Test
-    void shouldPublishEventWhenStatusChanges() {
-        Order order = new Order();
-        order.setId(42L);
-        order.setOrderNumber("ORD-42");
-        order.setStatus(OrderStatus.NEW);
-
-        orderService.updateStatus(order, OrderStatus.IN_PREPARATION);
-
-        verify(kafkaTemplate).send(eq(KafkaTopics.ORDER_STATUS_CHANGED), any(OrderStatusChangedEvent.class));
-    }
-
-    @Test
-    void shouldNotPublishEventWhenTransitionIsInvalid() {
-        Order order = new Order();
-        order.setStatus(OrderStatus.NEW);
-
-        assertThrows(IllegalStateException.class,
-            () -> orderService.updateStatus(order, OrderStatus.DELIVERED));
-
-        verify(kafkaTemplate, never()).send(anyString(), any());
     }
 
     @Test

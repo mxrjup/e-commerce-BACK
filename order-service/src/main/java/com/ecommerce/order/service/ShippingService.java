@@ -1,35 +1,33 @@
 package com.ecommerce.order.service;
+
 import java.math.BigDecimal;
+
 import org.springframework.stereotype.Service;
+
+import com.ecommerce.order.client.StoreSettingsClient.ShippingSettings;
 import com.ecommerce.order.entity.DeliveryMode;
- 
- 
- 
- 
+
+/**
+ * Les frais de port d'une commande. Standard, express et le seuil de gratuite viennent des Paramètres
+ * du back-office ; le point relais et le retrait magasin n'y sont pas reglables et restent fixes.
+ */
 @Service
 public class ShippingService {
-    private static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("50.00");
 
-  public BigDecimal calculateShippingCost(DeliveryMode mode, BigDecimal subTotalInclTax){
+    static final BigDecimal RELAY_POINT_FEE = new BigDecimal("3.50");
 
-    if(mode == null){
-        throw new IllegalArgumentException("Delivery mode is required");
+    public BigDecimal calculateShippingCost(DeliveryMode mode, BigDecimal subTotalInclTax, ShippingSettings settings) {
+        if (mode == null) {
+            throw new IllegalArgumentException("Delivery mode is required");
+        }
+
+        return switch (mode) {
+            case CLICK_AND_COLLECT -> BigDecimal.ZERO;
+            case RELAY_POINT -> RELAY_POINT_FEE;
+            case STANDARD -> subTotalInclTax != null && subTotalInclTax.compareTo(settings.freeShippingThreshold()) >= 0
+                ? BigDecimal.ZERO
+                : settings.standardShippingFee();
+            case EXPRESS -> settings.expressShippingFee();
+        };
     }
-
-    switch (mode) {
-        case CLICK_AND_COLLECT:
-            return BigDecimal.ZERO;
-        case RELAY_POINT:
-            return new BigDecimal("3.50");
-        case STANDARD:
-            if (subTotalInclTax != null && subTotalInclTax.compareTo(FREE_SHIPPING_THRESHOLD) >= 0) {
-                return BigDecimal.ZERO;
-            }
-            return new BigDecimal("4.90");
-        case EXPRESS:
-            return new BigDecimal("9.90");
-        default:
-            throw new IllegalArgumentException("Delivery mode unsupported: " + mode);
-    }
-  }
 }

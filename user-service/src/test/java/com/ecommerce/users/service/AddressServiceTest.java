@@ -169,4 +169,36 @@ class AddressServiceTest {
 
         verify(addressRepository, never()).delete(any());
     }
+
+    @Test
+    @DisplayName("Deleting the default address makes the oldest remaining one the default")
+    void deleteAddress_ShouldPromoteOldestRemaining_WhenDefaultIsDeleted() {
+        Address deleted = Address.builder().id(5L).user(mockUser).isDefault(true).build();
+        Address newer = Address.builder().id(9L).user(mockUser).isDefault(false).build();
+        Address older = Address.builder().id(7L).user(mockUser).isDefault(false).build();
+        when(userService.syncUserFromJwt(mockJwt)).thenReturn(mockUser);
+        when(addressRepository.findByIdAndUserId(5L, 1L)).thenReturn(Optional.of(deleted));
+        when(addressRepository.findByUserId(1L)).thenReturn(List.of(newer, older));
+
+        addressService.deleteAddress(mockJwt, 5L);
+
+        verify(addressRepository).delete(deleted);
+        assertThat(older.isDefault()).isTrue();
+        assertThat(newer.isDefault()).isFalse();
+        verify(addressRepository).save(older);
+    }
+
+    @Test
+    @DisplayName("Deleting another address leaves the default alone")
+    void deleteAddress_ShouldKeepDefault_WhenAnotherIsDeleted() {
+        Address deleted = Address.builder().id(9L).user(mockUser).isDefault(false).build();
+        when(userService.syncUserFromJwt(mockJwt)).thenReturn(mockUser);
+        when(addressRepository.findByIdAndUserId(9L, 1L)).thenReturn(Optional.of(deleted));
+
+        addressService.deleteAddress(mockJwt, 9L);
+
+        verify(addressRepository).delete(deleted);
+        verify(addressRepository, never()).findByUserId(any());
+        verify(addressRepository, never()).save(any(Address.class));
+    }
 }

@@ -47,6 +47,15 @@ public class OrderStatusChangedListener {
         }
 
         Order order = orderOpt.get();
+        // Le service lit aussi les evenements qu'il publie lui-meme (le back-office expedie, puis livre) :
+        // n'appliquer un changement que depuis l'etat qu'il quitte, sinon un « expediee » lu en retard
+        // ramenerait en arriere une commande deja livree.
+        if (order.getStatus() == null || !order.getStatus().name().equals(event.previousStatus())) {
+            log.info("Status event {} for {} skipped: order is {}, event moves {} -> {}",
+                event.eventId(), order.getOrderNumber(), order.getStatus(), event.previousStatus(), event.newStatus());
+            processedOrderStatusEventRepository.save(new ProcessedOrderStatusEvent(event.eventId(), event.orderId()));
+            return;
+        }
         log.info(
             "Order status changed for {}: {} -> {}",
             order.getOrderNumber(),

@@ -1,6 +1,10 @@
 package com.ecommerce.order.controller;
 
+import com.ecommerce.order.dto.AdminOrderStatusRequest;
 import com.ecommerce.order.dto.OrderResponse;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -35,5 +39,11 @@ public class AdminOrderController {
     @GetMapping("/orders/{id}")
     public ResponseEntity<OrderResponse> getOrder(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getOrderForAdmin(id));
+    }
+
+    @PatchMapping("/orders/{id}/status")
+    public ResponseEntity<OrderResponse> changeStatus(@PathVariable Long id,
+                                                      @Valid @RequestBody AdminOrderStatusRequest request) {
+        return ResponseEntity.ok(orderService.changeStatusForAdmin(id, request));
     }
 }

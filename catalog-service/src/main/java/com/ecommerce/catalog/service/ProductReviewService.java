@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +35,12 @@ public class ProductReviewService {
                         .stream().map(ProductReviewResponse::from).toList();
         return new ReviewPage(content, stats.getAverageRating(), stats.getTotalReviews(),
                 page, size, offset + size < stats.getTotalReviews());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ProductReviewResponse> mine(String slug, String subject) {
+        Long productId = ProductCatalogService.requireStorefrontProduct(slug, products.findBySlug(slug)).getId();
+        return reviews.findByProductIdAndAuthorSubject(productId, subject).map(ProductReviewResponse::from);
     }
 
     @Transactional

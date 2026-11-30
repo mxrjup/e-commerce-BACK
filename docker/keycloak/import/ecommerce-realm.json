@@ -1,7 +1,10 @@
 {
   "realm": "ecommerce",
-  "displayName": "e-commerce",
+  "displayName": "log",
   "enabled": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "sslRequired": "external",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
