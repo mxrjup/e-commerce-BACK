@@ -17,6 +17,10 @@ import java.math.BigDecimal;
 import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -24,7 +28,8 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(properties = {
         "spring.kafka.listener.auto-startup=false",
         "app.mail.enabled=true",
-        "app.mail.from=noreply@shop.test"
+        "app.mail.from=noreply@shop.test",
+        "app.mail.retry-delay-ms=1"
 })
 @ActiveProfiles("local-h2")
 class TransactionalEmailIntegrationTest {
@@ -104,5 +109,26 @@ class TransactionalEmailIntegrationTest {
         );
 
         verifyNoInteractions(mailSender);
+    }
+
+    @Test
+    void audit_A12_retriesASendThatFailsOnceThenSucceeds() {
+        doThrow(new org.springframework.mail.MailSendException("Couldn't connect to host"))
+                .doNothing()
+                .when(mailSender).send(any(MimeMessage.class));
+
+        transactionalEmailService.sendOrderShipped("alice@example.com", "Alice", "CMD-2026-000043");
+
+        verify(mailSender, times(2)).send(any(MimeMessage.class));
+    }
+
+    @Test
+    void audit_A12_givesUpAfterThreeAttempts() {
+        doThrow(new org.springframework.mail.MailSendException("Couldn't connect to host"))
+                .when(mailSender).send(any(MimeMessage.class));
+
+        transactionalEmailService.sendOrderShipped("alice@example.com", "Alice", "CMD-2026-000044");
+
+        verify(mailSender, times(3)).send(any(MimeMessage.class));
     }
 }
