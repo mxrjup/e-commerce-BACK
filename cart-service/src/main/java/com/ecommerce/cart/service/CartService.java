@@ -11,6 +11,7 @@ import com.ecommerce.cart.entity.CartItem;
 import com.ecommerce.cart.entity.ProcessedOrderEvent;
 import com.ecommerce.cart.repository.CartRepository;
 import com.ecommerce.cart.repository.ProcessedOrderEventRepository;
+import com.ecommerce.common.exception.BadRequestException;
 import com.ecommerce.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional
 public class CartService {
+
+    /** Audit A-05 : quantité maximale d'une ligne de panier. */
+    public static final int MAX_QUANTITY_PER_LINE = 99;
 
     private static final int MAX_ACCESSORY_SUGGESTIONS = 8;
 
@@ -56,9 +60,13 @@ public class CartService {
             return userCart;
         }
 
+        // Un jeton inconnu n'est jamais repris : seul le serveur en emet (audit A-15, fixation de session).
         if (sessionToken != null && !sessionToken.trim().isEmpty()) {
-            return cartRepository.findBySessionTokenWithItems(sessionToken.trim())
-                    .orElseGet(() -> cartRepository.save(new Cart(null, sessionToken.trim())));
+            Optional<Cart> existing = cartRepository.findBySessionTokenWithItems(sessionToken.trim())
+                    .filter(cart -> cart.getUserId() == null);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
         }
 
         String newSessionToken = UUID.randomUUID().toString();
@@ -162,6 +170,10 @@ public class CartService {
     }
 
     public CartResponse addItem(Long userId, String sessionToken, AddCartItemRequest request) {
+        // Audit A-05 : pas de ligne pour une variante que le catalogue ne connait pas.
+        if (catalogClient.getVariant(request.getVariantId()).isEmpty()) {
+            throw new ResourceNotFoundException("Variant not found or catalog unavailable: " + request.getVariantId());
+        }
         Cart cart = getOrCreateCart(userId, sessionToken);
 
         Optional<CartItem> existingItem = cart.getItems().stream()
@@ -170,7 +182,12 @@ public class CartService {
 
         if (existingItem.isPresent()) {
             CartItem item = existingItem.get();
-            item.setQuantity(item.getQuantity() + request.getQuantity());
+            // Audit A-05 : la somme est bornée, elle ne déborde plus en quantité négative.
+            long total = (long) item.getQuantity() + request.getQuantity();
+            if (total > MAX_QUANTITY_PER_LINE) {
+                throw new BadRequestException("A cart line holds at most " + MAX_QUANTITY_PER_LINE + " units");
+            }
+            item.setQuantity((int) total);
         } else {
             CartItem newItem = new CartItem(cart, request.getVariantId(), request.getQuantity());
             cart.addItem(newItem);
@@ -264,7 +281,7 @@ public class CartService {
             if(existingUserItem.isPresent()){
 
                 CartItem userItem = existingUserItem.get();
-                userItem.setQuantity(userItem.getQuantity()+ guestItem.getQuantity());
+                userItem.setQuantity((int) Math.min(MAX_QUANTITY_PER_LINE, (long) userItem.getQuantity() + guestItem.getQuantity()));
             }else{
                 userCart.addItem(new CartItem(userCart, guestItem.getVariantId(), guestItem.getQuantity()));
             }
