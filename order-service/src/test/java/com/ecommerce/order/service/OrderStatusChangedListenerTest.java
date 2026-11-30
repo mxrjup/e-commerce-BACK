@@ -79,4 +79,27 @@ class OrderStatusChangedListenerTest {
         Order unchanged = orderRepository.findById(order.getId()).orElseThrow();
         assertEquals(OrderStatus.NEW, unchanged.getStatus());
     }
+
+    @Test
+    @DisplayName("a late « shipped » event does not bring a delivered order back")
+    void onOrderStatusChanged_ignoresAnEventFromAStateTheOrderHasLeft() {
+        Order order = new Order();
+        order.setOrderNumber("ORD-202");
+        order.setUserId(44L);
+        order.setStatus(OrderStatus.DELIVERED);
+        orderRepository.save(order);
+
+        UUID eventId = UUID.randomUUID();
+        orderStatusChangedListener.onOrderStatusChanged(new OrderStatusChangedEvent(
+            eventId,
+            java.time.Instant.now(),
+            order.getId(),
+            order.getOrderNumber(),
+            OrderStatus.IN_PREPARATION.name(),
+            OrderStatus.SHIPPED.name()
+        ));
+
+        assertEquals(OrderStatus.DELIVERED, orderRepository.findById(order.getId()).orElseThrow().getStatus());
+        assertEquals(true, processedOrderStatusEventRepository.existsByEventId(eventId));
+    }
 }

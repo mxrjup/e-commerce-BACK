@@ -2,6 +2,7 @@ package com.ecommerce.catalog.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -121,6 +122,27 @@ class ProductReviewApiTest {
         String path = PRODUCTS + "/" + slug + "/reviews";
         mvc.perform(get(path)).andExpect(status().isNotFound());
         mvc.perform(review(path, VALID_BODY).header("X-Auth-Subject", "alice"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional // MockMvc tourne dans le fil du test : l'avis de carol est annule a la fin
+    void givesBackTheReviewOfTheSignedInCustomerOnly() throws Exception {
+        String mine = REVIEWS + "/mine";
+        mvc.perform(get(mine)).andExpect(status().isUnauthorized());
+        mvc.perform(get(mine).header("X-Auth-Subject", "carol")).andExpect(status().isNoContent());
+
+        mvc.perform(review(REVIEWS, """
+                        {"rating": 3, "comment": "Correct, sans plus."}
+                        """).header("X-Auth-Subject", "carol"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get(mine).header("X-Auth-Subject", "carol"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rating").value(3))
+                .andExpect(jsonPath("$.comment").value("Correct, sans plus."));
+        mvc.perform(get(mine).header("X-Auth-Subject", "dave")).andExpect(status().isNoContent());
+        mvc.perform(get(PRODUCTS + "/unknown-product/reviews/mine").header("X-Auth-Subject", "carol"))
                 .andExpect(status().isNotFound());
     }
 

@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -91,7 +92,18 @@ public class AddressService {
         Address address = addressRepository.findByIdAndUserId(addressId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with id: " + addressId));
 
+        boolean wasDefault = address.isDefault();
         addressRepository.delete(address);
+        addressRepository.flush();
+        if (wasDefault) {
+            // Le client garde une adresse par defaut tant qu'il lui en reste une : la plus ancienne.
+            addressRepository.findByUserId(user.getId()).stream()
+                    .min(Comparator.comparing(Address::getId))
+                    .ifPresent(oldest -> {
+                        oldest.setDefault(true);
+                        addressRepository.save(oldest);
+                    });
+        }
     }
 
     private void resetDefaultAddresses(Long userId) {

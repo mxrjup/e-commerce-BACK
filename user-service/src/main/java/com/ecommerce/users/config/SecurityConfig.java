@@ -22,6 +22,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Sondes et metriques pour Prometheus (D06) : internes, sans jeton.
                 .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
+                // Les reglages publics de la boutique (frais de port, minimum, contact) : lus sans compte par
+                // l'appli et par order-service, comme la gateway le permet deja.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/store-settings").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {}))
