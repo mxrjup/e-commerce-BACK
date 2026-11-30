@@ -92,6 +92,20 @@ class ProfileAndAddressRulesTest {
         assertThat(parents).isGreaterThan(work);
     }
 
+    @Test
+    void audit_A10_tooLongFieldsAndUnknownSortGive400NotA500() throws Exception {
+        mvc.perform(put("/api/v1/users/me").contentType(APPLICATION_JSON)
+                        .content("{\"firstName\":\"" + "a".repeat(10_000) + "\",\"lastName\":\"Durand\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/addresses").contentType(APPLICATION_JSON)
+                        .content(address("34000", "France", false).replace("Montpellier", "x".repeat(300))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/users").param("sort", "password"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/users").param("sort", "email"))
+                .andExpect(status().isOk());
+    }
+
     private long create(String body) throws Exception {
         String created = mvc.perform(post("/api/v1/addresses").contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();

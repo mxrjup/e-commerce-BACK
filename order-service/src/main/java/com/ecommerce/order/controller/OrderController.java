@@ -86,14 +86,16 @@ public class OrderController {
             @RequestHeader(value = "Stripe-Signature", required = false) String stripeSignature,
             @RequestBody String payload) {
 
-        if (stripeSignature == null) {
+        // Audit A-10 : sans signature ou avec un corps démesuré (un vrai événement Stripe fait quelques Ko), 400.
+        if (stripeSignature == null || payload.length() > 512 * 1024) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
         try {
             orderService.handleStripeWebhook(payload, stripeSignature);
             return ResponseEntity.ok().build();
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | com.google.gson.JsonParseException e) {
+            // Corps non JSON : Stripe le parse avant de vérifier la signature (audit A-10, 500 auparavant).
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
     }
