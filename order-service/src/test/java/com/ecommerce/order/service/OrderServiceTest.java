@@ -112,29 +112,52 @@ class OrderServiceTest {
     private StripeProperties stripeProperties;
 
     @Test
-    @DisplayName("Generating first number order (ex: CMD-2026-000001)")
-    void testGenerateOrder_FirstOrder() {
-        int currentYear = Year.now().getValue();
-        String expected = "CMD-" + currentYear + "-000001";
-
+    @DisplayName("Order number format: CMD-YYYY-XXXXXX")
+    void testGenerateOrder_Format() {
         String orderNumber = orderService.generateOrderNumber();
 
-        assertEquals(expected, orderNumber);
+        assertTrue(orderNumber.matches("CMD-" + Year.now().getValue() + "-\\d{6}"), orderNumber);
     }
 
     @Test
-    @DisplayName("Incrementing number order")
+    @DisplayName("Incrementing number order (database sequence, audit A-02)")
     void testIncrementingOrderNumber() {
-        int currentYear = Year.now().getValue();
+        String first = orderService.generateOrderNumber();
+        String second = orderService.generateOrderNumber();
 
-        Order existingOrder = new Order();
-        existingOrder.setUserId(1L);
-        existingOrder.setOrderNumber("CMD-" + currentYear + "-000042");
-        orderRepository.save(existingOrder);
+        long firstNumber = Long.parseLong(first.substring(first.lastIndexOf('-') + 1));
+        assertEquals(String.format("CMD-%d-%06d", Year.now().getValue(), firstNumber + 1), second);
+    }
 
-        String nextOrderNumber = orderService.generateOrderNumber();
+    @Test
+    @DisplayName("Stock is checked on the total quantity of a variant split over several lines (audit A-01)")
+    void testCheckout_SameVariantOnTwoLines_ChecksTheTotalAgainstStock() throws Exception {
+        when(catalogClient.getVariant(77L)).thenReturn(
+            new CatalogVariantResponse(77L, "Souris - Noir", new BigDecimal("40.00"), new BigDecimal("20.00"), new BigDecimal("25.00"), 2, true));
+        long ordersBefore = orderRepository.count();
 
-        assertEquals("CMD-" + currentYear + "-000043", nextOrderNumber);
+        ConflictException refused = assertThrows(ConflictException.class, () -> orderService.checkout(1L, null,
+            new CheckoutRequest(100L, DeliveryMode.STANDARD,
+                List.of(new CheckoutItemRequest(77L, 2), new CheckoutItemRequest(77L, 2)))));
+
+        assertTrue(refused.getMessage().contains("demande : 4, stock : 2"), refused.getMessage());
+        assertEquals(ordersBefore, orderRepository.count());
+        verify(stripeClient.checkout().sessions(), never()).create(any(SessionCreateParams.class));
+    }
+
+    @Test
+    @DisplayName("A Stripe failure leaves no pending order behind")
+    void testCheckout_StripeFailure_RemovesTheOrder() throws Exception {
+        when(catalogClient.getVariant(78L)).thenReturn(
+            new CatalogVariantResponse(78L, "Clavier", new BigDecimal("50.00"), new BigDecimal("20.00"), new BigDecimal("30.00"), 5, true));
+        when(stripeClient.checkout().sessions().create(any(SessionCreateParams.class)))
+            .thenThrow(new com.stripe.exception.ApiConnectionException("Stripe is down"));
+        long ordersBefore = orderRepository.count();
+
+        assertThrows(RuntimeException.class, () -> orderService.checkout(1L, null,
+            new CheckoutRequest(100L, DeliveryMode.STANDARD, List.of(new CheckoutItemRequest(78L, 1)))));
+
+        assertEquals(ordersBefore, orderRepository.count());
     }
 
     @Test

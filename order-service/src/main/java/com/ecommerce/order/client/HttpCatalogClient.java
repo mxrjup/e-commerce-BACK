@@ -38,6 +38,9 @@ public class HttpCatalogClient implements CatalogClient {
                     .uri("/api/internal/catalog/variants/{id}", variantId)
                     .retrieve()
                     .body(CatalogVariantResponse.class);
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            // Audit A-10 : variante inconnue -> null, que checkout transforme en 409 (et non plus en 500).
+            return null;
         } catch (Exception e) {
             throw new IllegalArgumentException("Impossible de récupérer la variante " + variantId + " depuis le catalogue : " + e.getMessage(), e);
         }

@@ -1,5 +1,7 @@
 package com.ecommerce.notifications.service;
 
+import com.ecommerce.notifications.client.CatalogVariantLookup;
+
 import com.ecommerce.common.event.BackInStockEvent;
 import com.ecommerce.common.event.PriceDroppedEvent;
 import com.ecommerce.common.exception.BadRequestException;
@@ -42,10 +44,18 @@ public class CatalogAlertService {
     private final NotificationRepository notificationRepository;
     private final ProcessedKafkaEventRepository processedKafkaEventRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final CatalogVariantLookup catalogVariantLookup;
 
     @Transactional
     public CatalogAlertResponseDto createAlert(String recipientId, CreateCatalogAlertRequestDto request) {
         validateTargetPriceForType(request.getAlertType(), request.getTargetPriceExclTax() != null);
+        // Audit A-18 : la variante doit exister, et le nom, le lien et la TVA viennent du catalogue, pas du client.
+        CatalogVariantLookup.VariantInfo variant = catalogVariantLookup.find(request.getVariantId())
+                .orElseThrow(() -> new ResourceNotFoundException("Variant not found: " + request.getVariantId()));
+        request.setProductId(variant.productId());
+        request.setProductName(variant.designation());
+        request.setProductSlug(variant.productSlug());
+        request.setVatRate(variant.vatRate());
 
         CatalogAlertSubscription existing = alertRepository
                 .findByRecipientIdAndVariantIdAndAlertType(recipientId, request.getVariantId(), request.getAlertType())

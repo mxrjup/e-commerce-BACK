@@ -93,6 +93,11 @@ public class SecurityConfig {
                         // client exterieur : reserve aux administrateurs, comme le
                         // panneau MCP du back-office (M04).
                         .pathMatchers("/api/admin/mcp/**").hasRole("admin")
+                        // Audit A-03 : les Parametres (frais de port, minimum de commande, mentions
+                        // legales) sont reserves aux administrateurs, comme la page du back-office.
+                        // Le @PreAuthorize du service Utilisateurs ne s'applique pas (pas de
+                        // securite par methode) : la gateway est la seule barriere.
+                        .pathMatchers("/api/admin/store-settings", "/api/admin/store-settings/**").hasRole("admin")
                         // « admin » inclut « collaborator » cote Keycloak ; les deux
                         // sont listes pour ne pas dependre de ce composite.
                         .pathMatchers("/api/admin/**").hasAnyRole("collaborator", "admin")

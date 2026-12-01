@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * @param name      what the token is for, e.g. « Claude Desktop - Marius »
- * @param expiresAt optional: without it, the token lives until revoked
+ * @param expiresAt required, one year at most (audit A-19: a forgotten token must not stay open forever)
  */
 public record CreateMcpTokenRequest(
         @NotBlank(message = "name must not be blank")
@@ -21,6 +21,7 @@ public record CreateMcpTokenRequest(
         @NotEmpty(message = "scopes must contain at least one scope")
         Set<@NotNull(message = "scopes must not contain null") McpScope> scopes,
 
+        @NotNull(message = "expiresAt is required")
         @Future(message = "expiresAt must be in the future")
         Instant expiresAt) {
 }
