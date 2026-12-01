@@ -237,6 +237,29 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void shouldReserveStoreSettingsToAdministrators() throws InterruptedException {
+        // Audit A-03 : un collaborateur ne lit ni ne modifie les Parametres de la boutique.
+        givenTokenFor("a-collaborator", "client", "collaborator");
+        webTestClient.put().uri("/api/admin/store-settings")
+                .header("Authorization", "Bearer any-value-the-decoder-is-mocked")
+                .exchange()
+                .expectStatus().isForbidden();
+        webTestClient.get().uri("/api/admin/store-settings")
+                .header("Authorization", "Bearer any-value-the-decoder-is-mocked")
+                .exchange()
+                .expectStatus().isForbidden();
+
+        givenTokenFor("an-admin", "client", "collaborator", "admin");
+        BACKEND.enqueue(ok());
+        webTestClient.put().uri("/api/admin/store-settings")
+                .header("Authorization", "Bearer any-value-the-decoder-is-mocked")
+                .exchange()
+                .expectStatus().isOk();
+
+        assertThat(BACKEND.takeRequest().getPath()).isEqualTo("/api/admin/store-settings");
+    }
+
+    @Test
     void shouldPassAnMcpTokenThroughToTheMcpServiceUntouched() throws InterruptedException {
         BACKEND.enqueue(ok());
 
