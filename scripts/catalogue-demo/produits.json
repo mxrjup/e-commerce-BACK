@@ -1,0 +1,791 @@
+{
+ "categories": [
+  {
+   "name": "Smartphones",
+   "slug": "smartphones",
+   "parent": null
+  },
+  {
+   "name": "Processeurs",
+   "slug": "processeurs",
+   "parent": "Composants"
+  }
+ ],
+ "brands": [
+  "HP",
+  "AMD",
+  "Intel",
+  "Keychron",
+  "SteelSeries",
+  "Western Digital"
+ ],
+ "attributeValues": {
+  "Capacité": [
+   "128 Go",
+   "256 Go",
+   "500 Go"
+  ],
+  "Couleur": [
+   "Bleu"
+  ]
+ },
+ "photosForExisting": {
+  "logitech-mx-keys-s": "Logitech MX Keys S",
+  "logitech-g915-tkl": "G915 TKL",
+  "corsair-k70-rgb-pro": "Corsair K70 RGB PRO",
+  "logitech-mx-master-3s": "MX Master 3S",
+  "razer-deathadder-v3-pro": "Razer DeathAdder V3 Pro",
+  "logitech-g502-x": "Logitech G502 X",
+  "sony-wh-1000xm5": "Sony WH-1000XM5",
+  "corsair-hs80-rgb-wireless": "Corsair HS80 RGB Wireless",
+  "samsung-odyssey-g7-27": "Odyssey G7",
+  "dell-ultrasharp-u2723qe": "U2723QE",
+  "lg-ultragear-27gr95qe": "27GR95QE",
+  "apple-macbook-air-13-m3": "MacBook Air M3",
+  "lenovo-thinkpad-x1-carbon-gen-12": "ThinkPad X1 Carbon",
+  "asus-rog-zephyrus-g14": "ROG Zephyrus G14",
+  "asus-rog-strix-rtx-4070-ti-super": "ROG Strix 4070 Ti SUPER",
+  "samsung-990-pro": "Samsung 990 PRO",
+  "crucial-pro-ddr5-6000": "Crucial Pro DDR5",
+  "corsair-vengeance-rgb-ddr5": null
+ },
+ "products": [
+  {
+   "title": "Apple iPhone 15",
+   "slug": "apple-iphone-15",
+   "brand": "Apple",
+   "category": "Smartphones",
+   "universes": [
+    "Création"
+   ],
+   "description": "Écran Super Retina XDR de 6,1 pouces, puce A16 Bionic, Dynamic Island et appareil photo principal de 48 Mpx. Port USB-C.",
+   "specs": {
+    "Écran": "6,1 pouces OLED",
+    "Puce": "A16 Bionic",
+    "Garantie": "1 an"
+   },
+   "photo": "iPhone 15",
+   "variants": [
+    {
+     "sku": "APPL-IP15-128-NOI",
+     "values": {
+      "Capacité": "128 Go",
+      "Couleur": "Noir"
+     },
+     "price": 799.17,
+     "stock": 14,
+     "weight": 0.171
+    },
+    {
+     "sku": "APPL-IP15-256-NOI",
+     "values": {
+      "Capacité": "256 Go",
+      "Couleur": "Noir"
+     },
+     "price": 899.17,
+     "stock": 6,
+     "weight": 0.171
+    },
+    {
+     "sku": "APPL-IP15-128-BLE",
+     "values": {
+      "Capacité": "128 Go",
+      "Couleur": "Bleu"
+     },
+     "price": 799.17,
+     "stock": 3,
+     "weight": 0.171
+    }
+   ]
+  },
+  {
+   "title": "Samsung Galaxy S24",
+   "slug": "samsung-galaxy-s24",
+   "brand": "Samsung",
+   "category": "Smartphones",
+   "universes": [],
+   "description": "Écran Dynamic AMOLED 2X de 6,2 pouces à 120 Hz, Galaxy AI et triple capteur photo de 50 Mpx.",
+   "specs": {
+    "Écran": "6,2 pouces AMOLED 120 Hz",
+    "Mémoire vive": "8 Go",
+    "Garantie": "2 ans"
+   },
+   "photo": "Galaxy S24",
+   "variants": [
+    {
+     "sku": "SAMS-S24-128-NOI",
+     "values": {
+      "Capacité": "128 Go",
+      "Couleur": "Noir"
+     },
+     "price": 749.17,
+     "discount": 665.83,
+     "stock": 11,
+     "weight": 0.167
+    },
+    {
+     "sku": "SAMS-S24-256-NOI",
+     "values": {
+      "Capacité": "256 Go",
+      "Couleur": "Noir"
+     },
+     "price": 799.17,
+     "stock": 8,
+     "weight": 0.167
+    }
+   ]
+  },
+  {
+   "title": "Apple MacBook Pro 14\" M3",
+   "slug": "apple-macbook-pro-14-m3",
+   "brand": "Apple",
+   "category": "Ordinateurs portables",
+   "universes": [
+    "Création"
+   ],
+   "description": "Écran Liquid Retina XDR de 14,2 pouces, puce M3 et jusqu'à 22 heures d'autonomie. Taillé pour le montage et la création.",
+   "specs": {
+    "Écran": "14,2 pouces Liquid Retina XDR",
+    "Puce": "Apple M3",
+    "Garantie": "1 an"
+   },
+   "photo": "MacBook Pro M3",
+   "variants": [
+    {
+     "sku": "APPL-MBP14-M3-GRI",
+     "values": {
+      "Configuration": "16 Go / 512 Go",
+      "Couleur": "Gris sidéral"
+     },
+     "price": 1665.83,
+     "stock": 5,
+     "weight": 1.55,
+     "ecotax": 1.0
+    }
+   ]
+  },
+  {
+   "title": "Dell XPS 13",
+   "slug": "dell-xps-13",
+   "brand": "Dell",
+   "category": "Ordinateurs portables",
+   "universes": [
+    "Télétravail",
+    "Setup minimaliste"
+   ],
+   "description": "Ultraportable de 1,2 kg à l'écran InfinityEdge de 13,4 pouces, processeur Intel Core Ultra 7 et châssis en aluminium usiné.",
+   "specs": {
+    "Écran": "13,4 pouces FHD+",
+    "Processeur": "Intel Core Ultra 7",
+    "Garantie": "1 an"
+   },
+   "photo": "XPS 13",
+   "variants": [
+    {
+     "sku": "DELL-XPS13-16-512",
+     "values": {
+      "Configuration": "16 Go / 512 Go",
+      "Couleur": "Argent"
+     },
+     "price": 1249.17,
+     "discount": 1124.17,
+     "stock": 7,
+     "weight": 1.19,
+     "ecotax": 1.0
+    }
+   ]
+  },
+  {
+   "title": "HP Spectre x360 14",
+   "slug": "hp-spectre-x360-14",
+   "brand": "HP",
+   "category": "Ordinateurs portables",
+   "universes": [
+    "Télétravail"
+   ],
+   "description": "Convertible 2-en-1 à écran OLED tactile de 14 pouces, charnière à 360° et stylet inclus.",
+   "specs": {
+    "Écran": "14 pouces OLED tactile",
+    "Processeur": "Intel Core Ultra 7",
+    "Garantie": "2 ans"
+   },
+   "photo": "Spectre x360",
+   "variants": [
+    {
+     "sku": "HP-SPX360-14-32",
+     "values": {
+      "Configuration": "32 Go / 1 To",
+      "Couleur": "Noir"
+     },
+     "price": 1499.17,
+     "stock": 2,
+     "weight": 1.44,
+     "ecotax": 1.0
+    }
+   ]
+  },
+  {
+   "title": "ASUS ROG Swift PG27AQDM",
+   "slug": "asus-rog-swift-pg27aqdm",
+   "brand": "ASUS",
+   "category": "Écrans",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "Écran OLED de 27 pouces en 1440p à 240 Hz, temps de réponse de 0,03 ms et traitement anti-reflets.",
+   "specs": {
+    "Diagonale": "27 pouces",
+    "Fréquence": "240 Hz",
+    "Dalle": "OLED"
+   },
+   "photo": "PG27AQDM",
+   "variants": [
+    {
+     "sku": "ASUS-PG27AQDM",
+     "values": {},
+     "price": 832.5,
+     "discount": 749.17,
+     "stock": 4,
+     "weight": 7.1,
+     "ecotax": 2.5
+    }
+   ]
+  },
+  {
+   "title": "Samsung ViewFinity S8 27\"",
+   "slug": "samsung-viewfinity-s8-27",
+   "brand": "Samsung",
+   "category": "Écrans",
+   "universes": [
+    "Télétravail",
+    "Création"
+   ],
+   "description": "Écran 4K UHD de 27 pouces, couverture DCI-P3 à 98 % et port USB-C 90 W pour brancher un portable d'un seul câble.",
+   "specs": {
+    "Diagonale": "27 pouces",
+    "Définition": "3840 x 2160",
+    "Connectique": "USB-C 90 W, HDMI, DisplayPort"
+   },
+   "photo": "Samsung ViewFinity S8",
+   "variants": [
+    {
+     "sku": "SAMS-VFS8-27",
+     "values": {},
+     "price": 415.83,
+     "stock": 9,
+     "weight": 6.2,
+     "ecotax": 2.5
+    }
+   ]
+  },
+  {
+   "title": "LG UltraFine 27UP850",
+   "slug": "lg-ultrafine-27up850",
+   "brand": "LG",
+   "category": "Écrans",
+   "universes": [
+    "Création"
+   ],
+   "description": "Dalle IPS 4K de 27 pouces, HDR400 et couverture DCI-P3 à 95 %, pied réglable en hauteur.",
+   "specs": {
+    "Diagonale": "27 pouces",
+    "Définition": "3840 x 2160",
+    "Dalle": "IPS"
+   },
+   "photo": "27UP850",
+   "variants": [
+    {
+     "sku": "LG-27UP850",
+     "values": {},
+     "price": 374.17,
+     "stock": 12,
+     "weight": 6.6,
+     "ecotax": 2.5
+    }
+   ]
+  },
+  {
+   "title": "Razer BlackWidow V4",
+   "slug": "razer-blackwidow-v4",
+   "brand": "Razer",
+   "category": "Claviers",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "Clavier mécanique à switchs Razer Green, molette multifonction et repose-poignet magnétique.",
+   "specs": {
+    "Switchs": "Razer Green",
+    "Connectique": "USB",
+    "Rétroéclairage": "RGB Chroma"
+   },
+   "photo": "Razer BlackWidow V4",
+   "variants": [
+    {
+     "sku": "RAZE-BWV4-AZ",
+     "values": {
+      "Layout clavier": "AZERTY"
+     },
+     "price": 149.17,
+     "stock": 10,
+     "weight": 1.6
+    },
+    {
+     "sku": "RAZE-BWV4-QW",
+     "values": {
+      "Layout clavier": "QWERTY"
+     },
+     "price": 149.17,
+     "stock": 4,
+     "weight": 1.6
+    }
+   ]
+  },
+  {
+   "title": "Keychron K2 V2",
+   "slug": "keychron-k2-v2",
+   "brand": "Keychron",
+   "category": "Claviers",
+   "universes": [
+    "Setup minimaliste",
+    "Télétravail"
+   ],
+   "description": "Clavier mécanique compact 75 %, Bluetooth multi-appareils et compatible Mac comme Windows.",
+   "specs": {
+    "Format": "75 %",
+    "Connectique": "Bluetooth 5.1, USB-C",
+    "Autonomie": "Jusqu'à 72 h"
+   },
+   "photo": "Keychron K2",
+   "variants": [
+    {
+     "sku": "KEYC-K2V2-QW",
+     "values": {
+      "Layout clavier": "QWERTY"
+     },
+     "price": 74.17,
+     "stock": 18,
+     "weight": 0.79
+    }
+   ]
+  },
+  {
+   "title": "Logitech MX Mechanical Mini",
+   "slug": "logitech-mx-mechanical-mini",
+   "brand": "Logitech",
+   "category": "Claviers",
+   "universes": [
+    "Télétravail"
+   ],
+   "description": "Clavier mécanique compact et silencieux, rétroéclairage intelligent et jusqu'à trois appareils connectés.",
+   "specs": {
+    "Switchs": "Tactiles silencieux",
+    "Connectique": "Bluetooth, Logi Bolt",
+    "Garantie": "2 ans"
+   },
+   "photo": "Logitech MX Mechanical Mini",
+   "variants": [
+    {
+     "sku": "LOGI-MXMECH-MINI-AZ",
+     "values": {
+      "Layout clavier": "AZERTY",
+      "Couleur": "Gris sidéral"
+     },
+     "price": 124.17,
+     "stock": 7,
+     "weight": 0.61
+    }
+   ]
+  },
+  {
+   "title": "Logitech MX Anywhere 3S",
+   "slug": "logitech-mx-anywhere-3s",
+   "brand": "Logitech",
+   "category": "Souris",
+   "universes": [
+    "Télétravail"
+   ],
+   "description": "Souris compacte de voyage, capteur 8000 DPI qui fonctionne même sur le verre et clics silencieux.",
+   "specs": {
+    "Capteur": "8000 DPI",
+    "Autonomie": "70 jours",
+    "Connectique": "Bluetooth, Logi Bolt"
+   },
+   "photo": "Logitech MX Anywhere 3S",
+   "variants": [
+    {
+     "sku": "LOGI-MXA3S-GRA",
+     "values": {
+      "Couleur": "Gris sidéral"
+     },
+     "price": 82.5,
+     "stock": 15,
+     "weight": 0.099
+    },
+    {
+     "sku": "LOGI-MXA3S-BLA",
+     "values": {
+      "Couleur": "Blanc"
+     },
+     "price": 82.5,
+     "stock": 0,
+     "weight": 0.099
+    }
+   ]
+  },
+  {
+   "title": "Razer Basilisk V3",
+   "slug": "razer-basilisk-v3",
+   "brand": "Razer",
+   "category": "Souris",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "Souris gaming ergonomique, molette HyperScroll et 11 boutons programmables.",
+   "specs": {
+    "Capteur": "Focus+ 26K DPI",
+    "Boutons": "11",
+    "Connectique": "USB"
+   },
+   "photo": "Razer Basilisk V3",
+   "variants": [
+    {
+     "sku": "RAZE-BASV3",
+     "values": {},
+     "price": 57.5,
+     "stock": 21,
+     "weight": 0.101
+    }
+   ]
+  },
+  {
+   "title": "SteelSeries Aerox 3",
+   "slug": "steelseries-aerox-3",
+   "brand": "SteelSeries",
+   "category": "Souris",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "Souris ultralégère de 57 g à coque ajourée, résistante à l'eau et à la poussière.",
+   "specs": {
+    "Poids": "57 g",
+    "Capteur": "TrueMove Core",
+    "Connectique": "USB-C"
+   },
+   "photo": "SteelSeries Aerox 3",
+   "variants": [
+    {
+     "sku": "STEE-AEROX3",
+     "values": {},
+     "price": 49.17,
+     "stock": 2,
+     "weight": 0.057
+    }
+   ]
+  },
+  {
+   "title": "Sony WH-1000XM4",
+   "slug": "sony-wh-1000xm4",
+   "brand": "Sony",
+   "category": "Casques",
+   "universes": [
+    "Télétravail"
+   ],
+   "description": "Casque à réduction de bruit de référence, 30 heures d'autonomie et pause automatique quand on parle.",
+   "specs": {
+    "Autonomie": "30 h",
+    "Réduction de bruit": "Active",
+    "Connectique": "Bluetooth, jack 3,5 mm"
+   },
+   "photo": "WH-1000XM4",
+   "variants": [
+    {
+     "sku": "SONY-WH1000XM4-NOI",
+     "values": {
+      "Couleur": "Noir"
+     },
+     "price": 249.17,
+     "discount": 199.17,
+     "stock": 8,
+     "weight": 0.254
+    }
+   ]
+  },
+  {
+   "title": "SteelSeries Arctis Nova 7",
+   "slug": "steelseries-arctis-nova-7",
+   "brand": "SteelSeries",
+   "category": "Casques",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "Casque gaming sans fil 2,4 GHz et Bluetooth simultanés, 38 heures d'autonomie.",
+   "specs": {
+    "Autonomie": "38 h",
+    "Connectique": "2,4 GHz, Bluetooth",
+    "Micro": "Rétractable"
+   },
+   "photo": "SteelSeries Arctis Nova 7",
+   "variants": [
+    {
+     "sku": "STEE-ARCNOVA7",
+     "values": {},
+     "price": 165.83,
+     "stock": 6,
+     "weight": 0.325
+    }
+   ]
+  },
+  {
+   "title": "ASUS Dual GeForce RTX 4060",
+   "slug": "asus-dual-geforce-rtx-4060",
+   "brand": "ASUS",
+   "category": "Cartes graphiques",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "Carte graphique compacte à double ventilateur, 8 Go de GDDR6 et DLSS 3 pour le jeu en 1080p.",
+   "specs": {
+    "Mémoire": "8 Go GDDR6",
+    "Alimentation conseillée": "550 W",
+    "Garantie": "3 ans"
+   },
+   "photo": "Dual RTX 4060",
+   "variants": [
+    {
+     "sku": "ASUS-DUAL-RTX4060",
+     "values": {},
+     "price": 274.17,
+     "stock": 9,
+     "weight": 0.66
+    }
+   ]
+  },
+  {
+   "title": "AMD Ryzen 7 7800X3D",
+   "slug": "amd-ryzen-7-7800x3d",
+   "brand": "AMD",
+   "category": "Processeurs",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "Processeur 8 cœurs avec 3D V-Cache, la référence pour le jeu sur socket AM5.",
+   "specs": {
+    "Cœurs / threads": "8 / 16",
+    "Fréquence boost": "5,0 GHz",
+    "Socket": "AM5"
+   },
+   "photo": "AMD Ryzen 7 7800X3D",
+   "variants": [
+    {
+     "sku": "AMD-R7-7800X3D",
+     "values": {},
+     "price": 332.5,
+     "stock": 4,
+     "weight": 0.1
+    }
+   ]
+  },
+  {
+   "title": "Intel Core i7-14700K",
+   "slug": "intel-core-i7-14700k",
+   "brand": "Intel",
+   "category": "Processeurs",
+   "universes": [
+    "Création",
+    "Gaming"
+   ],
+   "description": "Processeur 20 cœurs (8 performance et 12 efficacité) jusqu'à 5,6 GHz, débloqué pour l'overclocking.",
+   "specs": {
+    "Cœurs / threads": "20 / 28",
+    "Fréquence boost": "5,6 GHz",
+    "Socket": "LGA 1700"
+   },
+   "photo": "Intel Core i7-14700K",
+   "variants": [
+    {
+     "sku": "INTL-I7-14700K",
+     "values": {},
+     "price": 357.5,
+     "stock": 11,
+     "weight": 0.1
+    }
+   ]
+  },
+  {
+   "title": "Samsung T7 Shield",
+   "slug": "samsung-t7-shield",
+   "brand": "Samsung",
+   "category": "Stockage",
+   "universes": [
+    "Création"
+   ],
+   "description": "SSD externe robuste en USB 3.2, jusqu'à 1 050 Mo/s, résistant aux chutes, à l'eau et à la poussière.",
+   "specs": {
+    "Débit": "1 050 Mo/s",
+    "Connectique": "USB-C 3.2",
+    "Protection": "IP65"
+   },
+   "photo": "T7 Shield",
+   "variants": [
+    {
+     "sku": "SAMS-T7SH-1TO",
+     "values": {
+      "Capacité": "1 To"
+     },
+     "price": 99.17,
+     "stock": 25,
+     "weight": 0.098
+    },
+    {
+     "sku": "SAMS-T7SH-2TO",
+     "values": {
+      "Capacité": "2 To"
+     },
+     "price": 165.83,
+     "stock": 10,
+     "weight": 0.098
+    }
+   ]
+  },
+  {
+   "title": "WD Black SN850X",
+   "slug": "wd-black-sn850x",
+   "brand": "Western Digital",
+   "category": "Stockage",
+   "universes": [
+    "Gaming"
+   ],
+   "description": "SSD NVMe PCIe 4.0 jusqu'à 7 300 Mo/s, mode jeu et compatible PS5.",
+   "specs": {
+    "Débit": "7 300 Mo/s",
+    "Format": "M.2 2280",
+    "Interface": "PCIe 4.0"
+   },
+   "photo": "SN850X",
+   "variants": [
+    {
+     "sku": "WD-SN850X-1TO",
+     "values": {
+      "Capacité": "1 To"
+     },
+     "price": 82.5,
+     "stock": 13,
+     "weight": 0.024
+    },
+    {
+     "sku": "WD-SN850X-2TO",
+     "values": {
+      "Capacité": "2 To"
+     },
+     "price": 140.83,
+     "stock": 1,
+     "weight": 0.024
+    }
+   ]
+  },
+  {
+   "title": "Crucial P3 Plus",
+   "slug": "crucial-p3-plus",
+   "brand": "Crucial",
+   "category": "Stockage",
+   "universes": [],
+   "description": "SSD NVMe PCIe 4.0 à bon prix, jusqu'à 5 000 Mo/s, pour donner une seconde vie à un PC.",
+   "specs": {
+    "Débit": "5 000 Mo/s",
+    "Format": "M.2 2280",
+    "Interface": "PCIe 4.0"
+   },
+   "photo": "P3 Plus",
+   "variants": [
+    {
+     "sku": "CRUC-P3P-500",
+     "values": {
+      "Capacité": "500 Go"
+     },
+     "price": 37.5,
+     "stock": 30,
+     "weight": 0.02
+    }
+   ]
+  },
+  {
+   "title": "Corsair Dominator Platinum RGB DDR5",
+   "slug": "corsair-dominator-platinum-rgb-ddr5",
+   "brand": "Corsair",
+   "category": "Mémoire",
+   "universes": [
+    "Gaming",
+    "Création"
+   ],
+   "description": "Kit de mémoire DDR5 haut de gamme à 6 400 MHz, dissipateur en aluminium et douze LED Capellix.",
+   "specs": {
+    "Fréquence": "6400 MHz",
+    "Latence": "CL32",
+    "Format": "DIMM"
+   },
+   "photo": "Dominator Platinum DDR5",
+   "variants": [
+    {
+     "sku": "CORS-DOMPLAT-DDR5-32",
+     "values": {
+      "Capacité": "32 Go (2 x 16 Go)"
+     },
+     "price": 165.83,
+     "stock": 5,
+     "weight": 0.1
+    }
+   ]
+  }
+ ],
+ "ldlc": {
+  "logitech-mx-keys-s": "PB00556046",
+  "logitech-g915-tkl": "PB00376666",
+  "corsair-k70-rgb-pro": "PB00520587",
+  "razer-deathadder-v3-pro": "PB00514653",
+  "logitech-g502-x": "PB00513609",
+  "sony-wh-1000xm5": "PB00535836",
+  "corsair-hs80-rgb-wireless": "PB00452701",
+  "samsung-odyssey-g7-27": "PB00664267",
+  "dell-ultrasharp-u2723qe": "PB00536713",
+  "lg-ultragear-27gr95qe": "PB00548282",
+  "apple-macbook-air-13-m3": "PB00594951",
+  "lenovo-thinkpad-x1-carbon-gen-12": "PB00761596",
+  "asus-rog-zephyrus-g14": "PB00754916",
+  "asus-rog-strix-rtx-4070-ti-super": "PB00588209",
+  "samsung-990-pro": "PB00512844",
+  "crucial-pro-ddr5-6000": "PB00610221",
+  "apple-iphone-15": "PB00570870",
+  "samsung-galaxy-s24": "PB00588657",
+  "apple-macbook-pro-14-m3": "PB00579938",
+  "dell-xps-13": "PB00518979",
+  "hp-spectre-x360-14": "PB00568770",
+  "asus-rog-swift-pg27aqdm": "PB00547401",
+  "samsung-viewfinity-s8-27": "PB00677314",
+  "razer-blackwidow-v4": "PB00564222",
+  "logitech-mx-mechanical-mini": "PB00500374",
+  "logitech-mx-anywhere-3s": "PB00556043",
+  "razer-basilisk-v3": "PB00458493",
+  "steelseries-aerox-3": "PB00468706",
+  "sony-wh-1000xm4": "PB00384864",
+  "steelseries-arctis-nova-7": "PB00709264",
+  "asus-dual-geforce-rtx-4060": "PB00559139",
+  "amd-ryzen-7-7800x3d": "PB00546345",
+  "intel-core-i7-14700k": "PB00577022",
+  "samsung-t7-shield": "PB00498016",
+  "wd-black-sn850x": "PB00512211",
+  "crucial-p3-plus": "PB00503986",
+  "corsair-dominator-platinum-rgb-ddr5": "PB00535388",
+  "logitech-mx-master-3s": "PB00500370",
+  "lg-ultrafine-27up850": "PB00676825",
+  "keychron-k2-v2": "PB00721797"
+ },
+ "garderPhotos": [
+  "corsair-vengeance-rgb-ddr5"
+ ],
+ "ldlcCouleurs": {
+  "logitech-mx-master-3s": {
+   "Gris sidéral": "PB00500370",
+   "Blanc": "PB00500369"
+  }
+ }
+}
