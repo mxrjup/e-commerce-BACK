@@ -1,5 +1,7 @@
 package com.ecommerce.mcp.token;
 
+import com.ecommerce.common.exception.BadRequestException;
+
 import com.ecommerce.common.exception.ResourceNotFoundException;
 import com.ecommerce.mcp.auth.McpPrincipal;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,9 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class McpTokenService {
+
+    /** Audit A-19 : un jeton vit un an au plus. */
+    static final java.time.Duration MAX_LIFETIME = java.time.Duration.ofDays(366);
 
     /** A use is recorded at most once per period, see {@link McpTokenRepository#recordUse}. */
     static final Duration LAST_USE_PRECISION = Duration.ofMinutes(1);
@@ -39,6 +44,9 @@ public class McpTokenService {
 
     @Transactional
     public CreatedMcpTokenResponse create(CreateMcpTokenRequest request, String actorId) {
+        if (request.expiresAt() != null && request.expiresAt().isAfter(clock.instant().plus(MAX_LIFETIME))) {
+            throw new BadRequestException("expiresAt must be within one year");
+        }
         String value = generator.newToken();
         McpToken token = new McpToken();
         token.setName(request.name().trim());

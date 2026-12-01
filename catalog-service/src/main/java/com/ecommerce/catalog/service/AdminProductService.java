@@ -209,7 +209,7 @@ public class AdminProductService {
         product.setTitle(title);
         product.setSlug(slug);
         product.setDescription(request.description() == null || request.description().isBlank()
-                ? null : request.description());
+                ? null : cleanHtml(request.description()));
         product.setBrand(brand(request.brandId()));
         product.setCategory(category(request.categoryId()));
         product.setVatRate(vatRate(product, request.vatRateId()));
@@ -335,5 +335,15 @@ public class AdminProductService {
     private Product findForUpdate(Long id) {
         return productRepository.findForUpdateById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product " + id + " not found"));
+    }
+
+    /**
+     * Audit A-17 : seule une liste blanche de balises de mise en forme est gardée (paragraphes, titres, listes,
+     * gras, liens http/https…) ; scripts, attributs on*, liens javascript: disparaissent avant d'être stockés.
+     */
+    static String cleanHtml(String html) {
+        String clean = org.jsoup.Jsoup.clean(html, "", org.jsoup.safety.Safelist.relaxed(),
+                new org.jsoup.nodes.Document.OutputSettings().prettyPrint(false));
+        return clean.isBlank() ? null : clean;
     }
 }

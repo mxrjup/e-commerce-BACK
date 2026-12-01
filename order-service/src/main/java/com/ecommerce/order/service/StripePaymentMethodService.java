@@ -1,5 +1,9 @@
 package com.ecommerce.order.service;
 
+import com.ecommerce.common.exception.BadRequestException;
+
+import com.ecommerce.common.exception.ResourceNotFoundException;
+
 import com.ecommerce.order.dto.SavedPaymentMethodResponse;
 import com.ecommerce.order.entity.CustomerProfile;
 import com.ecommerce.order.entity.SavedPaymentMethod;
@@ -71,7 +75,8 @@ public class StripePaymentMethodService {
             log.info("Attached Stripe payment method {} to customer {} for user {}", paymentMethod.getId(), profile.getStripeCustomerId(), userId);
             return paymentMethod.getId();
         } catch (Exception e) {
-            throw new IllegalStateException("Unable to attach Stripe payment method " + paymentMethodId + " to user " + userId, e);
+            // Audit A-10 : la carte d'un autre client (ou une carte inconnue) est une erreur du client, pas du serveur.
+            throw new BadRequestException("Unable to attach Stripe payment method " + paymentMethodId + " to user " + userId);
         }
     }
 
@@ -88,7 +93,7 @@ public class StripePaymentMethodService {
         SavedPaymentMethod selected = userMethods.stream()
             .filter(method -> method.getStripePaymentMethodId().equals(paymentMethodId))
             .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("Payment method " + paymentMethodId + " not found for user " + userId));
+            .orElseThrow(() -> new ResourceNotFoundException("Payment method " + paymentMethodId + " not found for user " + userId));
 
         userMethods.forEach(method -> method.setDefaultPaymentMethod(false));
         selected.setDefaultPaymentMethod(true);

@@ -41,11 +41,18 @@ spring:
           auth: ${SPRING_MAIL_AUTH:false}
           starttls:
             enable: ${SPRING_MAIL_STARTTLS:false}
+          # Audit A-12 : sans délai, une connexion SMTP bloquée retient un thread sans fin (timeout -1).
+          connectiontimeout: ${SPRING_MAIL_CONNECTION_TIMEOUT:10000}
+          timeout: ${SPRING_MAIL_TIMEOUT:10000}
+          writetimeout: ${SPRING_MAIL_WRITE_TIMEOUT:10000}
 
 app:
   mail:
     enabled: ${APP_MAIL_ENABLED:true}
     from: ${APP_MAIL_FROM:no-reply@ecommerce.local}
+    # Audit A-12 : un envoi en échec est retenté (réseau de l'école instable) avant d'être abandonné.
+    attempts: ${APP_MAIL_ATTEMPTS:3}
+    retry-delay-ms: ${APP_MAIL_RETRY_DELAY_MS:5000}
 
 keycloak:
   admin:
@@ -62,6 +69,9 @@ keycloak:
 services:
   user-service:
     uri: ${USER_SERVICE_URI:http://localhost:8082}
+  # Audit A-18 : une alerte est vérifiée auprès du catalogue (API interne).
+  catalog-service:
+    uri: ${CATALOG_SERVICE_URI:http://localhost:8081}
 
 expo:
   push:

@@ -33,6 +33,12 @@ public class TransactionalEmailService {
     @Value("${app.mail.from:no-reply@ecommerce.local}")
     private String fromAddress;
 
+    @Value("${app.mail.attempts:3}")
+    private int mailAttempts = 3;
+
+    @Value("${app.mail.retry-delay-ms:5000}")
+    private long retryDelayMs = 5000;
+
     public void sendOrderConfirmation(String toEmail, String firstName, String orderNumber, BigDecimal totalInclTax) {
         Map<String, Object> variables = new HashMap<>();
         variables.put("firstName", defaultName(firstName));
@@ -112,11 +118,37 @@ public class TransactionalEmailService {
             helper.setSubject(subject);
             helper.setText(htmlContent, true);
 
-            mailSender.send(mimeMessage);
+            sendWithRetries(mailSender, mimeMessage, templateName);
             log.info("Email transactionnel envoyé : template={}, to={}, subject={}", templateName, toEmail, subject);
         } catch (MessagingException | RuntimeException e) {
             log.error("Échec de l'envoi de l'email transactionnel (template={}, to={}) : {}",
                     templateName, toEmail, e.getMessage());
+        }
+    }
+
+    /**
+     * Audit A-12 : le serveur SMTP est parfois injoignable quelques secondes ; on retente avant d'abandonner.
+     * Appelé depuis un thread @Async : l'attente ne bloque pas la requête du client.
+     */
+    private void sendWithRetries(JavaMailSender mailSender, MimeMessage message, String templateName) {
+        int attempts = Math.max(1, mailAttempts);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                mailSender.send(message);
+                return;
+            } catch (RuntimeException e) {
+                if (attempt >= attempts) {
+                    throw e;
+                }
+                log.warn("Envoi de l'email '{}' échoué (essai {}/{}) : {}, nouvel essai dans {} ms",
+                        templateName, attempt, attempts, e.getMessage(), retryDelayMs * attempt);
+                try {
+                    Thread.sleep(retryDelayMs * attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 

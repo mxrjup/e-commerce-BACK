@@ -80,7 +80,7 @@ class McpTokenApiTest {
         @Test
         void shouldReturnTheTokenOnceAndStoreOnlyItsFingerprint() throws Exception {
             JsonNode created = create("""
-                    {"name":"  Claude Desktop - Marius ","scopes":["orders:read","catalog:read"]}""")
+                    {"name":"  Claude Desktop - Marius ","scopes":["orders:read","catalog:read"],"expiresAt":"2026-12-09T10:00:00Z"}""")
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").isNumber())
                     .andExpect(jsonPath("$.name").value("Claude Desktop - Marius"))
@@ -89,7 +89,7 @@ class McpTokenApiTest {
                     .andExpect(jsonPath("$.status").value("active"))
                     .andExpect(jsonPath("$.createdBy").value(ADMIN_SUB))
                     .andExpect(jsonPath("$.createdAt").value("2026-11-09T10:00:00Z"))
-                    .andExpect(jsonPath("$.expiresAt").doesNotExist())
+                    .andExpect(jsonPath("$.expiresAt").value("2026-12-09T10:00:00Z"))
                     .andReturn().getResponse().getContentAsString().transform(McpTokenApiTest.this::json);
 
             String token = created.get("token").asText();
@@ -115,9 +115,9 @@ class McpTokenApiTest {
 
         @Test
         void shouldListTheNewestFirstWithoutAnyToken() throws Exception {
-            create("{\"name\":\"older\",\"scopes\":[\"users:read\"]}");
+            create("{\"name\":\"older\",\"scopes\":[\"users:read\"],\"expiresAt\":\"2026-12-09T10:00:00Z\"}");
             clock.advance(Duration.ofMinutes(5));
-            create("{\"name\":\"newer\",\"scopes\":[\"users:read\"]}");
+            create("{\"name\":\"newer\",\"scopes\":[\"users:read\"],\"expiresAt\":\"2026-12-09T10:00:00Z\"}");
 
             mockMvc.perform(get(ADMIN))
                     .andExpect(status().isOk())
@@ -138,7 +138,7 @@ class McpTokenApiTest {
 
         @Test
         void shouldRejectANullScope() throws Exception {
-            create("{\"name\":\"x\",\"scopes\":[null]}")
+            create("{\"name\":\"x\",\"scopes\":[null],\"expiresAt\":\"2026-12-09T10:00:00Z\"}")
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.details", contains("scopes must not contain null")));
             assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM jeton_mcp", Long.class)).isZero();
@@ -202,7 +202,7 @@ class McpTokenApiTest {
 
         @Test
         void shouldStopAcceptingARevokedToken() throws Exception {
-            JsonNode created = json(create("{\"name\":\"leaked\",\"scopes\":[\"catalog:read\"]}")
+            JsonNode created = json(create("{\"name\":\"leaked\",\"scopes\":[\"catalog:read\"],\"expiresAt\":\"2026-12-09T10:00:00Z\"}")
                     .andReturn().getResponse().getContentAsString());
             String token = created.get("token").asText();
             long id = created.get("id").asLong();
@@ -223,6 +223,13 @@ class McpTokenApiTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.revokedBy").value(ADMIN_SUB))
                     .andExpect(jsonPath("$.revokedAt").value("2026-11-09T10:01:00Z"));
+        }
+
+        @Test
+        void audit_A19_requiresAnExpiryOfOneYearAtMost() throws Exception {
+            create("{\"name\":\"forever\",\"scopes\":[\"catalog:read\"]}").andExpect(status().isBadRequest());
+            create("{\"name\":\"too long\",\"scopes\":[\"catalog:read\"],\"expiresAt\":\"2028-01-01T00:00:00Z\"}")
+                    .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -282,7 +289,7 @@ class McpTokenApiTest {
     }
 
     private String tokenWith(String scopes) throws Exception {
-        return json(create("{\"name\":\"token\",\"scopes\":[" + scopes + "]}")
+        return json(create("{\"name\":\"token\",\"scopes\":[" + scopes + "],\"expiresAt\":\"2026-12-09T10:00:00Z\"}")
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString()).get("token").asText();
     }
