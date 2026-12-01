@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.Year;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +35,7 @@ import com.ecommerce.order.entity.Order;
 import com.ecommerce.order.entity.OrderItem;
 import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.entity.SavedPaymentMethod;
+import com.ecommerce.order.repository.OrderNumberSequence;
 import com.ecommerce.order.repository.OrderRepository;
 import com.ecommerce.order.repository.SavedPaymentMethodRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -73,6 +75,7 @@ public class OrderService {
     private final StripeCustomerService stripeCustomerService;
     private final StripePaymentMethodService stripePaymentMethodService;
     private final SavedPaymentMethodRepository savedPaymentMethodRepository;
+    private final OrderNumberSequence orderNumberSequence;
 
     @Value("${app.kafka.topics.order-paid:order.paid}")
     private String orderPaidTopic;
@@ -80,20 +83,10 @@ public class OrderService {
     /**
      * Generate an another order number : CMD-YYYY-XXXXXX.
      * Example : CMD-2026-000001
+     * Le compteur est une sequence de la base (audit A-02) : deux commandes simultanees n'ont jamais le meme.
      */
     public String generateOrderNumber() {
-        int year = Year.now().getValue();
-        String prefix = "CMD-" + year + "-";
-
-        Optional<Order> lastOrderOpt = orderRepository.findFirstByOrderNumberStartingWithOrderByOrderNumberDesc(prefix);
-
-        int nextNumber = 1;
-        if (!lastOrderOpt.isEmpty()) {
-            String lastOrderNumber = lastOrderOpt.get().getOrderNumber();
-            String seqPart = lastOrderNumber.substring(lastOrderNumber.lastIndexOf('-') + 1);
-            nextNumber = Integer.parseInt(seqPart) + 1;
-        }
-        return prefix + String.format("%06d", nextNumber);
+        return "CMD-" + Year.now().getValue() + "-" + String.format("%06d", orderNumberSequence.next());
     }
 
     // Lecture en transaction : les lignes (Order.items, chargees a la demande) se lisent avant la fermeture
@@ -152,15 +145,23 @@ public class OrderService {
         return OrderDetailResponse.fromEntity(order);
     }
 
-    @Transactional
+    // Sans transaction autour (audit A-02) : la commande est enregistree dans sa propre transaction
+    // (orderRepository.save), puis Stripe est appele sans rien tenir ouvert en base. Avant, la transaction
+    // restait ouverte pendant l'appel a Stripe et bloquait les commandes passees au meme moment.
     public CheckoutResponse checkout(Long userId, String sessionToken, CheckoutRequest request) {
         // Seulement une adresse du carnet de ce client, recopiee telle quelle dans la commande.
         ShippingAddress address = userAddressClient.findAddress(userId, request.getShippingAddressId())
             .orElseThrow(() -> new BadRequestException(
                 "Adresse de livraison inconnue pour ce client : " + request.getShippingAddressId()));
 
+        // Audit A-01 : le stock se verifie sur la quantite totale de chaque variante. Ligne par ligne, deux
+        // lignes de 2 pour un stock de 2 passaient chacune, et le client payait 4 articles pour 2 en stock.
+        Map<Long, Integer> totalPerVariant = new LinkedHashMap<>();
+        for (CheckoutItemRequest itemReq : request.getItems()) {
+            totalPerVariant.merge(itemReq.getVariantId(), itemReq.getQuantity(), Integer::sum);
+        }
+
         Order order = new Order();
-        order.setOrderNumber(generateOrderNumber());
         order.setUserId(userId);
         order.setSessionToken(sessionToken);
         order.setShippingAddressId(request.getShippingAddressId());
@@ -184,10 +185,11 @@ public class OrderService {
             if (!variant.available()) {
                 throw new ConflictException("Variante indisponible dans le catalogue : " + itemReq.getVariantId());
             }
-            if (itemReq.getQuantity() > variant.stock()) {
+            int requested = totalPerVariant.get(itemReq.getVariantId());
+            if (requested > variant.stock()) {
                 throw new ConflictException(
                     "Quantité demandée supérieure au stock disponible pour la variante " + itemReq.getVariantId() +
-                        " (demande : " + itemReq.getQuantity() + ", stock : " + variant.stock() + ")"
+                        " (demande : " + requested + ", stock : " + variant.stock() + ")"
                 );
             }
 
@@ -217,12 +219,21 @@ public class OrderService {
 
         order.setTotalExclTax(totalHt);
         order.setTotalInclTax(totalTtc);
-        orderRepository.save(order);
+        // Le numero n'est tire qu'une fois la commande validee : un panier refuse ne consomme pas de numero.
+        order.setOrderNumber(generateOrderNumber());
+        order = orderRepository.save(order);
 
-        Session session = createStripeSession(order, shippingFee, request.getPaymentMethodId());
+        Session session;
+        try {
+            session = createStripeSession(order, shippingFee, request.getPaymentMethodId());
+        } catch (RuntimeException e) {
+            // Comme l'ancien rollback : pas de commande en attente sans session de paiement.
+            orderRepository.deleteById(order.getId());
+            throw e;
+        }
 
         order.setStripeSessionId(session.getId());
-        orderRepository.save(order);
+        order = orderRepository.save(order);
 
         return CheckoutResponse.builder()
             .orderId(order.getId())
